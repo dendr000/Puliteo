@@ -34,11 +34,39 @@ function splitAtArrow(line) {
   return null
 }
 
-// 파이썬·자바스크립트식 값 글자를 JSON 글자로 바꾼다(작은따옴표, True/False/None, 튜플, 따옴표 없는 키, 끝 쉼표).
+// 자바식 배열 글자를 JSON 모양으로 바꾼다: `new int[]{1, 2}` 의 `new int[]` 를 걷어 내고, 안에 ':' 가 없는 { } 는 [ ] 로 바꾼다(키-값이 있는 { } 는 객체로 둔다).
+function javaArraysToBrackets(src) {
+  const chars = String(src)
+    .replace(/\bnew\s+[A-Za-z_][\w.]*\s*(?:\[\s*\]\s*)+/g, '')
+    .split('')
+  const stack = []
+  let quote = null
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]
+    if (quote) {
+      if (ch === '\\') i++
+      else if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '"' || ch === '`' || (ch === "'" && !/\w/.test(chars[i - 1] || ''))) quote = ch
+    else if (ch === '{') stack.push({ at: i, colon: false })
+    else if (ch === ':' && stack.length) stack[stack.length - 1].colon = true
+    else if (ch === '}') {
+      const open = stack.pop()
+      if (open && !open.colon) {
+        chars[open.at] = '['
+        chars[i] = ']'
+      }
+    }
+  }
+  return chars.join('')
+}
+
+// 파이썬·자바스크립트·자바식 값 글자를 JSON 글자로 바꾼다(작은따옴표, True/False/None, 튜플, 따옴표 없는 키, 끝 쉼표, 자바 배열).
 function toJsonText(src) {
   let out = ''
   let i = 0
-  const s = String(src)
+  const s = javaArraysToBrackets(src)
   while (i < s.length) {
     const ch = s[i]
     if (ch === '"' || ch === "'" || ch === '`') {
@@ -105,10 +133,15 @@ function parseResult(text) {
 function functionCandidates(text) {
   const candidates = []
   let skipped = 0
+  // 호출 줄 다음 줄이 화살표로 시작하면(`solution(1)` 줄바꿈 `→ 5`) 한 줄로 합친다.
+  const lines = []
   for (const raw of text.split(/\r?\n/)) {
-    let line = raw.trim()
-    if (!line) continue
-    line = line.replace(BULLET_RE, '')
+    const t = raw.trim().replace(BULLET_RE, '')
+    if (!t) continue
+    if (lines.length && ARROWS.some((a) => t.startsWith(a))) lines[lines.length - 1] += ' ' + t
+    else lines.push(t)
+  }
+  for (const line of lines) {
     const parts = splitAtArrow(line)
     if (!parts) continue
     const left = parts[0].trim()
@@ -161,8 +194,43 @@ function blocks(text, inRe, outRe) {
   return pairs
 }
 
+// 이름표(`입력`, `출력`)만 한 줄에 있고 값은 그 아래(사이에 빈 줄이 있어도)에 오는 모양. 값 앞의 공백은 그대로 둔다.
+const BARE_IN = /^\s*(?:입력|Input|input)\s*\d*\s*$/
+const BARE_OUT = /^\s*(?:출력|Output|output)\s*\d*\s*$/
+
+function bareBlocks(text) {
+  const pairs = []
+  let cur = null
+  let target = null
+  let started = false
+  const flush = () => {
+    if (cur && cur.input.length && cur.output.length) pairs.push({ input: cur.input.join('\n'), expected: cur.output.join('\n') })
+    cur = null
+  }
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/\s+$/, '')
+    if (BARE_IN.test(line)) {
+      flush()
+      cur = { input: [], output: [] }
+      target = 'input'
+      started = false
+    } else if (BARE_OUT.test(line) && cur) {
+      target = 'output'
+      started = false
+    } else if (!line.trim()) {
+      if (started) target = null
+    } else if (cur && target) {
+      cur[target].push(line)
+      started = true
+    }
+  }
+  flush()
+  return pairs
+}
+
 function ioCandidates(text) {
   let pairs = blocks(text, STRICT_IN, STRICT_OUT)
+  if (pairs.length === 0) pairs = bareBlocks(text)
   if (pairs.length === 0) pairs = blocks(text, LOOSE_IN, LOOSE_OUT)
   return { candidates: pairs, skipped: 0 }
 }
@@ -170,7 +238,15 @@ function ioCandidates(text) {
 // text: 지문 글, kind: 'function' 이면 함수 문제. 결과: { candidates: [{ name, input, expected }], skipped: 읽지 못한 줄 수 }
 function extractExamples(text, kind) {
   const found = kind === 'function' ? functionCandidates(String(text || '')) : ioCandidates(String(text || ''))
-  const candidates = found.candidates.slice(0, MAX_CANDIDATES).map((c, i) => ({ name: '예시 ' + (i + 1), input: c.input, expected: c.expected }))
+  // 같은 예시가 "입출력 예"와 "예시"에 두 번 나오면 하나만 남긴다.
+  const seen = new Set()
+  const unique = found.candidates.filter((c) => {
+    const key = c.input + '\u0000' + c.expected
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+  const candidates = unique.slice(0, MAX_CANDIDATES).map((c, i) => ({ name: '예시 ' + (i + 1), input: c.input, expected: c.expected }))
   return { candidates, skipped: found.skipped }
 }
 

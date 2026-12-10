@@ -44,7 +44,7 @@ test('결과 뒤의 설명은 걷어 낸다', () => {
 })
 
 test('읽을 수 없는 줄은 건너뛰고 개수를 알려 준다', () => {
-  const r = fn('f(new int[]{1,2}) → 3\n설명 문장입니다.\nf(1) → 2')
+  const r = fn('f(foo bar) → 3\n설명 문장입니다.\nf(1) → 2')
   assert.equal(r.candidates.length, 1)
   assert.equal(r.skipped, 1)
 })
@@ -94,4 +94,29 @@ test('이미 있는 케이스는 exists 로 표시한다(JSON 은 공백 무관,
   const o = markExisting([{ name: 'a', input: '3 4', expected: '7' }], [{ input: '3 4  ', expected: '7\n' }], 'io')
   assert.equal(o[0].exists, true)
   assert.equal(markExisting([{ name: 'a', input: '1', expected: '2' }], [], 'io')[0].exists, false)
+})
+
+test('자바식 배열(new int[]{...}, {...})을 읽고 키-값 { } 는 객체로 둔다', () => {
+  const r = fn('solution(new int[][]{{1, 2}, {3}}, new String[]{"a"}, 4) → {1, 2}\nsolution(new int[]{}) → {}\nf("k") → {"k": 1}')
+  assert.deepEqual(r.candidates.map((c) => c.input), ['[[[1,2],[3]],["a"],4]', '[[]]', '["k"]'])
+  assert.deepEqual(r.candidates.map((c) => c.expected), ['[1,2]', '[]', '{"k":1}'])
+})
+
+test('호출 줄 다음 줄이 화살표로 시작해도 한 예시로 읽는다', () => {
+  const r = fn('solution(0, 0)\n→ 0\nsolution(2, 3)\n→ 5')
+  assert.deepEqual(r.candidates.map((c) => [c.input, c.expected]), [['[0,0]', '0'], ['[2,3]', '5']])
+})
+
+test('같은 예시가 두 번 나오면 하나만 남긴다', () => {
+  const r = fn('입출력 예\n· "a" → 1\n예시\nsolution("a") → 1\nsolution("b") → 2')
+  assert.equal(r.candidates.length, 2)
+})
+
+test('입출력 문제: 이름표만 있는 줄 아래의 값(빈 줄 사이, 앞 공백 유지)을 읽는다', () => {
+  const text = ['입력: 한 줄 (설명)', '예시', '', '입력', '', ' a b', '', '', '출력', '', '2', '', '', '입력', '', '1', '2', '', '', '출력', '', '3'].join('\n')
+  const r = io(text)
+  assert.deepEqual(r.candidates, [
+    { name: '예시 1', input: ' a b', expected: '2' },
+    { name: '예시 2', input: '1\n2', expected: '3' },
+  ])
 })
