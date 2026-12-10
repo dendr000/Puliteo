@@ -118,9 +118,8 @@
 
   function refreshList() {
     if (!scan || !scan.ok) return // 스캔 실패 상태에서는 목록을 그리지 않는다
-    // 검색어나 필터가 켜져 있으면 접힌 단계도 펼쳐 결과가 숨지 않게 한다.
-    const filtering = searchInput.value.trim() !== '' || levelFilter.value !== 'all' || languageFilter.value !== 'all' || statusFilter.value !== 'all'
-    list.render(visibleLevels(), '맞는 문제가 없습니다.', filtering)
+    // 검색어가 있으면 접힌 단계도 펼쳐 결과가 숨지 않게 한다. 언어·상태·단계 필터는 접기를 그대로 따른다.
+    list.render(visibleLevels(), '맞는 문제가 없습니다.', window.problemFilter.shouldForceOpen(searchInput.value))
     const c = window.progressLib.countStatuses(scan.levels, statusOf)
     progressSummary.textContent = `통과 ${c.passed} / 작성 중 ${c.working} / 전체 ${c.total}`
   }

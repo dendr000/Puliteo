@@ -30,7 +30,12 @@
     return (problem.files || []).some((f) => f.language === language)
   }
 
-  const api = { filterLevels, normalize, hasLanguage }
+  // 접힌 단계를 무시하고 모두 펼칠지: 검색어가 있을 때만(언어·상태·단계 필터를 켜도 접기는 동작해야 한다).
+  function shouldForceOpen(searchText) {
+    return String(searchText || '').trim() !== ''
+  }
+
+  const api = { filterLevels, normalize, hasLanguage, shouldForceOpen }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else root.problemFilter = api
 })(typeof window !== 'undefined' ? window : globalThis)

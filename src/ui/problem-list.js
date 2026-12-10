@@ -18,11 +18,14 @@
     let selectedId = null
     const opts = options || {}
     const collapsed = new Set((opts.collapsed || []).map(String))
+    // 검색 중에는 저장된 접힘을 무시하고 모두 펼친다. 그 상태에서 접으면 검색하는 동안만 접어 둔다(저장하지 않음).
+    const searchClosed = new Set()
     let lastRender = null
 
-    // forceOpen: 검색·필터 중에는 접힌 단계도 펼쳐서 결과가 숨지 않게 한다.
+    // forceOpen: 검색 중에는 저장된 접힘과 상관없이 펼쳐서 결과가 숨지 않게 한다(언어·상태·단계 필터는 접기를 그대로 따른다).
     function render(levels, emptyMessage, forceOpen) {
       lastRender = { levels, emptyMessage, forceOpen }
+      if (!forceOpen) searchClosed.clear()
       container.replaceChildren()
       if (levels.length === 0) {
         container.appendChild(el('p', 'list-empty', emptyMessage || '맞는 문제가 없습니다.'))
@@ -30,7 +33,7 @@
       }
       for (const level of levels) {
         const key = String(level.level)
-        const isClosed = !forceOpen && collapsed.has(key)
+        const isClosed = forceOpen ? searchClosed.has(key) : collapsed.has(key)
         const group = el('section', 'level-group')
         const title = el('h2', 'level-title')
         const toggle = el('button', 'level-toggle')
@@ -40,10 +43,14 @@
         toggle.appendChild(el('span', 'level-name', `Lv${level.level} ${level.label}`))
         toggle.appendChild(el('span', 'level-count', String(level.problems.length)))
         toggle.addEventListener('click', () => {
-          if (forceOpen) return
-          if (collapsed.has(key)) collapsed.delete(key)
-          else collapsed.add(key)
-          if (opts.onCollapseChange) opts.onCollapseChange([...collapsed])
+          if (lastRender.forceOpen) {
+            if (searchClosed.has(key)) searchClosed.delete(key)
+            else searchClosed.add(key)
+          } else {
+            if (collapsed.has(key)) collapsed.delete(key)
+            else collapsed.add(key)
+            if (opts.onCollapseChange) opts.onCollapseChange([...collapsed])
+          }
           render(lastRender.levels, lastRender.emptyMessage, lastRender.forceOpen)
         })
         title.appendChild(toggle)

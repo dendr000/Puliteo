@@ -1,7 +1,7 @@
 // Copyright (c) dendr000. MIT License.
 const test = require('node:test')
 const assert = require('node:assert')
-const { filterLevels, normalize } = require('../src/ui/problem-filter')
+const { filterLevels, normalize, shouldForceOpen } = require('../src/ui/problem-filter')
 
 const levels = [
   { level: 0, label: '기초연습', problems: [
@@ -71,4 +71,11 @@ test('hasLanguage: 문제에 그 언어 파일이 하나라도 있으면 통과,
   assert.strictEqual(hasLanguage(p, 'all'), true)
   assert.strictEqual(hasLanguage(p, ''), true)
   assert.strictEqual(hasLanguage({}, 'java'), false)
+})
+
+test('접힌 단계를 무시하고 펼치는 것은 검색어가 있을 때뿐이다(언어·상태 필터로는 접기가 막히지 않는다)', () => {
+  assert.strictEqual(shouldForceOpen(''), false)
+  assert.strictEqual(shouldForceOpen('   '), false)
+  assert.strictEqual(shouldForceOpen(undefined), false)
+  assert.strictEqual(shouldForceOpen('합'), true)
 })

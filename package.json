@@ -1,7 +1,7 @@
 {
   "name": "puliteo",
   "productName": "Puliteo",
-  "version": "1.28.1",
+  "version": "1.28.2",
   "private": true,
   "description": "학원 과제 풀이 파일을 열어 고치고 실행·시험하는 개인용 Windows 앱",
   "author": "dendr000",
