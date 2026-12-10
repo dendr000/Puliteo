@@ -4,6 +4,8 @@ const { ipcMain, dialog, app, clipboard } = require('electron')
 const { scanProblems } = require('./core/scanner')
 const files = require('./core/solution-files')
 const { createCaseStore } = require('./core/case-store')
+const { createStatementStore } = require('./core/statement-store')
+const { extractExamples, markExisting } = require('./core/statement-examples')
 const tools = require('./core/tool-locator')
 const { createRunService } = require('./core/run-service')
 const { runners } = require('./core/runners')
@@ -18,6 +20,7 @@ const { createMobileControl } = require('./core/mobile-control')
 function registerIpcHandlers(getWindow, appId) {
   const settings = createSettingsStore(app.getPath('userData'))
   const caseStore = createCaseStore(app.getPath('userData'))
+  const statementStore = createStatementStore(app.getPath('userData'))
 
   ipcMain.handle('app:info', () => ({
     name: app.getName(),
@@ -131,6 +134,23 @@ function registerIpcHandlers(getWindow, appId) {
   ipcMain.handle('cases:list', (_e, problemId) => caseStore.list(problemId))
   ipcMain.handle('cases:save', (_e, problemId, item) => caseStore.save(problemId, item))
   ipcMain.handle('cases:remove', (_e, problemId, id) => caseStore.remove(problemId, id))
+
+  // 지문: 앱 설정 폴더에만 저장한다(문제 폴더·저장소에는 쓰지 않는다).
+  ipcMain.handle('statement:get', (_e, problemId) => statementStore.get(problemId))
+  ipcMain.handle('statement:setText', (_e, problemId, text) => statementStore.setText(problemId, text))
+  ipcMain.handle('statement:addImage', (_e, problemId, data) => {
+    if (!(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) return { ok: false, error: 'BAD_ARGUMENT' }
+    const bytes = ArrayBuffer.isView(data) ? Buffer.from(data.buffer, data.byteOffset, data.byteLength) : Buffer.from(data)
+    return statementStore.addImage(problemId, bytes)
+  })
+  // 저장된 지문 글에서 예시를 찾아 케이스 후보로 돌려준다(저장은 하지 않는다). kind 는 'function' 이면 함수 문제.
+  ipcMain.handle('statement:examples', (_e, problemId, kind) => {
+    const k = kind === 'function' ? 'function' : 'io'
+    const found = extractExamples(statementStore.get(problemId).text, k)
+    return { ok: true, candidates: markExisting(found.candidates, caseStore.list(problemId), k), skipped: found.skipped }
+  })
+  ipcMain.handle('statement:image', (_e, problemId, id) => statementStore.readImage(problemId, id))
+  ipcMain.handle('statement:removeImage', (_e, problemId, id) => statementStore.removeImage(problemId, id))
 
   ipcMain.handle('tools:info', () => ({
     java: tools.java() ? tools.java().version : null,

@@ -42,6 +42,8 @@ Puliteo/
       runners/         언어별 러너(index.js 목록, java.js, python.js, javascript.js, c-family.js, sql.js, sql-script.cjs, sql-presets/ 기본 데이터 .sql)
     core/sql-preset-store.js  SQL 기본 데이터 수정본·사용자 묶음 저장소
     core/migrate-user-data.js  옛 이름(AcademicRunner) 설정 폴더에서 설정·통과 기록 가져오기
+    core/statement-store.js    지문(글·이미지) 저장소(설정 폴더에만 저장)
+    core/statement-examples.js 지문 글에서 예시를 찾아 케이스 후보로 바꾸기
     core/sql-tables.js    SQL 표 보기: 풀이에서 쓸 수 있는 표의 열·내용 조사(메모리 DB)
   samples/             샘플 문제 5개의 시작 코드(+ original, README)
   scripts/
@@ -65,6 +67,7 @@ Puliteo/
     ui/snippet-data-more.js  C/C++/SQL 단축 입력 목록
     ui/sql-presets-dialog.js  SQL 기본 데이터 편집 창
     ui/sql-tables-panel.js    실행 패널의 "표" 탭(SQL 전용)
+    ui/statement-panel.js     실행 패널의 "지문" 탭(글·이미지 붙여 두기, 예시를 케이스로)
     ui/snippets.js        스니펫을 편집기에 등록
     ui/java-classes.js    같은 파일의 내 클래스 필드·메서드 읽기(순수 함수)
     ui/new-completion.js  new 뒤 클래스 제안과 꺾쇠 자동 닫기 판단(순수 함수)
@@ -118,6 +121,8 @@ Puliteo/
     sql-preset-store.test.js  SQL 기본 데이터 저장소와 묶음 선택
     sql-tables.test.js      SQL 표 보기(표·열·행 조사)
     samples.test.js         샘플 문제 폴더와 기본 문제 폴더 선택
+    statement-store.test.js    지문 저장소 시험
+    statement-examples.test.js 예시 추출 시험
     migrate-user-data.test.js  설정 폴더 이전 시험
     repo-rules.test.js      지문 파일·외부 문제 사이트 연동이 없는지 점검
     member-data.test.js     변수 종류 짐작·점 자동 완성 목록

@@ -364,3 +364,81 @@
   font-weight: 600;
 }
 .tables-null { color: var(--text-muted); font-style: italic; }
+
+/* 지문 탭: 글 칸과 붙여 둔 이미지. 안내 글자는 줄바꿈하지 않고 넘치면 말줄임으로 줄인다. */
+.statement-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+}
+.statement-panel[hidden] { display: none; }
+.statement-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.statement-head > * { flex: none; }
+.statement-head > .spacer { flex: 1 1 0; min-width: 0; }
+.statement-head > .statement-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.statement-head .text-button { white-space: nowrap; }
+.statement-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px 10px;
+  overflow: auto;
+}
+.statement-text {
+  flex: none;
+  min-height: 120px;
+  padding: 8px 10px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  line-height: 1.55;
+  resize: vertical;
+}
+.statement-images { display: flex; flex-direction: column; gap: 8px; }
+.statement-image { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.statement-image img { max-width: 100%; border: 1px solid var(--border); border-radius: 6px; }
+.statement-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 45%;
+  padding: 8px 10px;
+  overflow: auto;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.statement-picker[hidden] { display: none; }
+.statement-picker-note { color: var(--text-muted); font-size: 12px; }
+.statement-picker-list { display: flex; flex-direction: column; gap: 4px; }
+.statement-picker-bar { display: flex; gap: 8px; }
+.statement-picker-bar .text-button { white-space: nowrap; }
+.statement-candidate { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.statement-candidate.exists { color: var(--text-muted); }
+.statement-candidate-text {
+  min-width: 0;
+  overflow: hidden;
+  font-family: D2Coding, Consolas, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.statement-candidate-note { flex: none; font-size: 11px; white-space: nowrap; }

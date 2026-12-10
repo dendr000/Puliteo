@@ -300,6 +300,8 @@
       element: root,
       onOpened,
       runAll,
+      // 다른 곳(지문 탭)에서 케이스를 추가한 뒤 목록을 다시 읽는다.
+      reload: () => reload(false),
       // 실행 결과를 그대로 새 케이스로 저장한다(기대 출력은 나중에 고칠 수 있다).
       async addFromRun(input, expected) {
         const c = await add({ input, expected })

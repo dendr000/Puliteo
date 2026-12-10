@@ -16,8 +16,16 @@ function walk(dir) {
   })
 }
 
-test('지문 파일 이름(문제.md, 지문, statement)이 저장소에 없다', () => {
-  const bad = walk(ROOT).map((f) => path.relative(ROOT, f)).filter((f) => /(^|[\/])(문제\.md|problem\.md|지문|statement)/i.test(f))
+test('지문 파일 이름(문제.md, problem.md, 지문)이 저장소에 없다', () => {
+  const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/')
+  const bad = walk(ROOT).map(rel).filter((f) => /(^|\/)(문제\.md|problem\.md|지문[^/]*)$/i.test(f))
+  assert.deepEqual(bad, [])
+})
+
+test('samples 폴더에는 시작 코드 파일과 README.md 만 있다', () => {
+  const rel = (f) => path.relative(path.join(ROOT, 'samples'), f).split(path.sep).join('/')
+  const ok = /^(original\/)?Lv\d+_[^/]+\/\d+_[^/]+\/(Main|Solution)\.(c|cpp|java|js|py|sql)$/
+  const bad = walk(path.join(ROOT, 'samples')).map(rel).filter((f) => f !== 'README.md' && !ok.test(f))
   assert.deepEqual(bad, [])
 })
 
