@@ -26,6 +26,5 @@ data/private/
 **/지문*
 **/problem.md
 **/정답*
-# 문제 풀이 폴더: 지침 문서만 올리고 풀이 파일은 올리지 않는다
-docs/solutions/*
-!docs/solutions/지침.md
+# 문제 풀이 폴더: 지침 문서를 포함해 아무것도 올리지 않는다
+docs/solutions/
