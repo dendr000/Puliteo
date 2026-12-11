@@ -17,6 +17,7 @@ Puliteo/
     features/settings.md       환경 설정 설명
     features/mobile-access.md  폰 접속 설명
     features/progress.md       진행 현황 설명
+    solutions/지침.md         문제 풀이 작성 지침(풀이 파일은 git 제외)
     troubleshooting.md        문제 해결 기록
     filetree.md               이 문서
   electron/
