@@ -7,7 +7,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { languageOf } = require('./scanner')
 
-const LEVEL_RE = /^Lv\d+_.+$/
+const LEVEL_RE = /^(?:Lv\d+_.+|과제)$/
 const PROBLEM_RE = /^\d+_.+$/
 const ORIGINAL_FOLDER = 'original'
 const MAX_BYTES = 1024 * 1024 // 풀이 파일은 1MB 를 넘지 않는다고 본다(거대 파일로 앱이 멈추는 것을 막음)

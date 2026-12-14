@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
 
-const PROBLEM_ID_RE = /^Lv\d+_[^/\\]+\/\d+_[^/\\]+$/
+const PROBLEM_ID_RE = /^(?:Lv\d+_[^/\\]+|과제)\/\d+_[^/\\]+$/
 const IMAGE_ID_RE = /^[0-9a-f-]{36}$/
 const MAX_TEXT_LENGTH = 200 * 1024
 const MAX_IMAGES = 20

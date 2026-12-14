@@ -81,3 +81,14 @@ test('깨진 cases.json 은 빈 상태로 보고 다시 저장할 수 있다', (
     assert.strictEqual(store.save(ID, { input: '1', expected: '1' }).ok, true)
   })
 })
+
+test('과제 폴더의 문제 번호도 케이스를 저장한다', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'acadrunner-case-'))
+  try {
+    const store = createCaseStore(dir)
+    assert.strictEqual(store.save('과제/01_가짜_과제', { name: 'a', input: '1', expected: '2' }).ok, true)
+    assert.strictEqual(store.save('과제/../x', { name: 'a', input: '1', expected: '2' }).ok, false)
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+})

@@ -281,7 +281,7 @@
     function renderHeader() {
       header.replaceChildren()
       const { problem, level, file } = current
-      titleEl.textContent = `Lv${level.level} ${String(problem.number).padStart(2, '0')}. ${problem.title}`
+      titleEl.textContent = `${level.name} ${String(problem.number).padStart(2, '0')}. ${problem.title}`
       tabs.replaceChildren()
       for (const f of problem.files) {
         const tab = el('button', 'editor-tab' + (f === file ? ' active' : ''), f.name)

@@ -8,7 +8,10 @@
 const fs = require('node:fs')
 const path = require('node:path')
 
+// 단계 폴더(Lv0_기초연습 ...) 말고, 선생님이 낸 과제를 모아 두는 `과제` 폴더도 한 묶음으로 읽는다(Lv 번호 없이 맨 뒤에 둔다).
 const LEVEL_RE = /^Lv(\d+)_(.+)$/
+const ASSIGNMENT_FOLDER = '과제'
+const ASSIGNMENT_LEVEL = 999
 const PROBLEM_RE = /^(\d+)_(.+)$/
 
 const LANGUAGES = {
@@ -64,10 +67,11 @@ function scanProblems(root) {
   let problemCount = 0
   for (const levelEntry of fs.readdirSync(root, { withFileTypes: true })) {
     if (!levelEntry.isDirectory()) continue
-    const levelMatch = LEVEL_RE.exec(levelEntry.name)
-    if (!levelMatch) continue
+    const isAssignment = levelEntry.name === ASSIGNMENT_FOLDER
+    const levelMatch = isAssignment ? null : LEVEL_RE.exec(levelEntry.name)
+    if (!levelMatch && !isAssignment) continue
 
-    const levelNumber = Number(levelMatch[1])
+    const levelNumber = isAssignment ? ASSIGNMENT_LEVEL : Number(levelMatch[1])
     const levelDir = path.join(root, levelEntry.name)
     const problems = []
     for (const problemEntry of fs.readdirSync(levelDir, { withFileTypes: true })) {
@@ -87,7 +91,8 @@ function scanProblems(root) {
     }
     problems.sort((a, b) => a.number - b.number || a.folder.localeCompare(b.folder))
     problemCount += problems.length
-    levels.push({ level: levelNumber, folder: levelEntry.name, label: titleFromFolder(levelMatch[2]), problems })
+    const label = isAssignment ? ASSIGNMENT_FOLDER : titleFromFolder(levelMatch[2])
+    levels.push({ level: levelNumber, folder: levelEntry.name, label, name: isAssignment ? label : `Lv${levelNumber} ${label}`, assignment: isAssignment, problems })
   }
   levels.sort((a, b) => a.level - b.level)
   return { ok: true, root, levels, problemCount }

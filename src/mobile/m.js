@@ -60,7 +60,7 @@
       if (items.length === 0) continue
       const h = document.createElement('h2')
       h.className = 'level'
-      h.textContent = 'Lv' + level.level + ' ' + level.label
+      h.textContent = level.name || 'Lv' + level.level + ' ' + level.label
       box.appendChild(h)
       for (const p of items) {
         const row = document.createElement('button')

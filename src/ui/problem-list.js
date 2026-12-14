@@ -40,7 +40,7 @@
         toggle.type = 'button'
         toggle.setAttribute('aria-expanded', isClosed ? 'false' : 'true')
         toggle.appendChild(el('span', 'level-chevron'))
-        toggle.appendChild(el('span', 'level-name', `Lv${level.level} ${level.label}`))
+        toggle.appendChild(el('span', 'level-name', level.name))
         toggle.appendChild(el('span', 'level-count', String(level.problems.length)))
         toggle.addEventListener('click', () => {
           if (lastRender.forceOpen) {

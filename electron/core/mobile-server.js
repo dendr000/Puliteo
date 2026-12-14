@@ -52,6 +52,7 @@ function createMobileServer(deps) {
       const levels = scan.levels.map((l) => ({
         level: l.level,
         label: l.label,
+        name: l.name,
         problems: l.problems.map((p) => ({ id: p.id, number: p.number, title: p.title, kind: p.kind, files: p.files.map((f) => ({ name: f.name, language: f.language })) })),
       }))
       // 폰에는 "시작 코드에서 바뀌었는지"만 알려 준다(통과 기록은 PC 앱 화면 저장소에만 있다).

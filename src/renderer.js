@@ -149,7 +149,7 @@
     for (const level of scan.levels) {
       const option = document.createElement('option')
       option.value = String(level.level)
-      option.textContent = `Lv${level.level} ${level.label}`
+      option.textContent = level.name
       levelFilter.appendChild(option)
     }
   }

@@ -157,3 +157,21 @@ test('실제 문제 폴더(읽기 전용): 문제 수 확인(8단계 이상)', {
   assert.ok(result.levels.length >= 8)
   assert.ok(result.problemCount >= 75) // 자바 75문제 + 이후 추가된 문제
 })
+
+test('과제 폴더는 Lv 단계 뒤에 한 묶음으로 읽고 이름에는 Lv 를 붙이지 않는다', () => {
+  const root = makeTempDir()
+  try {
+    put(root, '과제/02_둘째_과제/Solution.java')
+    put(root, '과제/01_첫째_과제/Solution.py')
+    put(root, 'Lv7_코테심화/01_가짜_문제/Solution.java')
+    put(root, 'Lv0_기초연습/01_A+B/Main.java')
+    const result = scanProblems(root)
+    assert.deepStrictEqual(result.levels.map((l) => l.name), ['Lv0 기초연습', 'Lv7 코테심화', '과제'])
+    const last = result.levels[2]
+    assert.strictEqual(last.assignment, true)
+    assert.deepStrictEqual(last.problems.map((p) => p.id), ['과제/01_첫째_과제', '과제/02_둘째_과제'])
+    assert.strictEqual(result.problemCount, 4)
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})

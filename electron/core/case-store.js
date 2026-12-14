@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
 
-const PROBLEM_ID_RE = /^Lv\d+_[^/\\]+\/\d+_[^/\\]+$/
+const PROBLEM_ID_RE = /^(?:Lv\d+_[^/\\]+|과제)\/\d+_[^/\\]+$/
 const MAX_CASES_PER_PROBLEM = 200
 const MAX_TEXT_LENGTH = 100 * 1024 // 입력·기대 출력 각각 100KB 까지
 const MAX_NAME_LENGTH = 80
