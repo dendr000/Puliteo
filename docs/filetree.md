@@ -40,6 +40,7 @@ Puliteo/
       code-hash.js     코드 정규화와 해시(진행 현황)
       progress-status.js  문제별 진행 정보(시작 코드와 비교)
       output-compare.js  기대/실제 출력 비교
+      exact-json.js    큰 정수를 잃지 않는 JSON 읽기·쓰기
       json-compare.js  함수 문제 반환값(JSON) 비교
       harness/java-harness.js  Java 함수 문제 호출 코드 생성
       runners/         언어별 러너(index.js 목록, java.js, python.js, javascript.js, c-family.js, sql.js, sql-script.cjs, sql-presets/ 기본 데이터 .sql)

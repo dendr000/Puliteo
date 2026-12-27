@@ -70,3 +70,15 @@ test('generateHarness: void 반환은 거절한다', () => {
   const sig = parseSignature('class Solution { public void solution(int n) { } }')
   assert.strictEqual(generateHarness(sig, [{ input: '[1]' }]).error, 'VOID_RETURN')
 })
+
+test('long 인수는 끝자리까지 그대로 넘기고, 범위를 넘는 정수는 그 케이스만 오류로 한다', () => {
+  const call = (type, input) => generateHarness({ returnType: 'long', params: [{ type, name: 'n' }] }, [{ input }]).source
+  assert.ok(call('long', '[9223372036854775807]').includes('solution(9223372036854775807L)'))
+  assert.ok(call('long', '[-9223372036854775808]').includes('solution(-9223372036854775808L)'))
+  assert.ok(call('long[]', '[[9007199254740993]]').includes('9007199254740993L'))
+  assert.ok(call('double', '[9007199254740993]').includes('solution(9007199254740993d)'))
+  for (const [type, input] of [['long', '[9223372036854775808]'], ['int', '[2147483648]'], ['int', '[9007199254740993]'], ['byte', '[128]']]) {
+    assert.ok(call(type, input).includes('case 0: throw new IllegalArgumentException'), type + input)
+  }
+  assert.ok(call('int', '[-2147483648]').includes('solution(-2147483648)'))
+})

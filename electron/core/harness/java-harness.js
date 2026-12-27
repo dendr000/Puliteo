@@ -3,7 +3,11 @@
 // 케이스마다 인수(JSON)를 자바 값으로 바꿔 호출하고 반환값을 JSON 한 줄로 출력하는 클래스를 생성한다.
 // 풀이 파일은 한 글자도 바꾸지 않는다. 하니스는 임시 폴더에만 쓴다.
 
+const { parseExact } = require('../exact-json')
+
 const HARNESS_CLASS = '__ArHarness'
+// 정수 타입의 비트 수. 범위를 넘는 값은 컴파일 오류로 모든 케이스를 막으므로 미리 거른다.
+const INTEGER_BITS = { byte: 8, short: 16, int: 32, long: 64 }
 
 const PRIMITIVES = new Set(['int', 'long', 'short', 'byte', 'double', 'float', 'boolean', 'char'])
 
@@ -66,6 +70,14 @@ function fail(message) {
   throw e
 }
 
+// 정수 값을 자바 정수 글자로 바꾼다. value 는 숫자 또는 BigInt(exact-json 이 큰 정수를 BigInt 로 읽는다).
+function integerText(type, value) {
+  if (typeof value !== 'bigint' && !Number.isInteger(value)) fail(`${type} 자리에는 정수가 와야 합니다`)
+  const n = BigInt(value)
+  if (BigInt.asIntN(INTEGER_BITS[type], n) !== n) fail(`${type} 범위를 넘는 값입니다: ${n}`)
+  return String(n)
+}
+
 // JSON 값 value 를 자바 타입 type 의 값 코드(문자열)로 바꾼다. 안 되면 isLiteralError 예외.
 function literal(type, value) {
   const dims = (type.match(/\[\]/g) || []).length
@@ -86,16 +98,15 @@ function literal(type, value) {
     case 'int':
     case 'short':
     case 'byte': {
-      if (!Number.isInteger(value)) fail(`${type} 자리에는 정수가 와야 합니다`)
-      return base === 'int' ? String(value) : `(${base}) ${value}`
+      const text = integerText(base, value)
+      return base === 'int' ? text : `(${base}) ${text}`
     }
     case 'long':
-      if (!Number.isInteger(value)) fail('long 자리에는 정수가 와야 합니다')
-      return `${value}L`
+      return `${integerText('long', value)}L`
     case 'double':
     case 'float':
-      if (typeof value !== 'number') fail(`${base} 자리에는 숫자가 와야 합니다`)
-      return base === 'float' ? `${value}f` : Number.isInteger(value) ? `${value}.0` : String(value)
+      if (typeof value !== 'number' && typeof value !== 'bigint') fail(`${base} 자리에는 숫자가 와야 합니다`)
+      return base === 'float' ? `${value}f` : Number.isSafeInteger(value) ? `${value}.0` : `${value}d`
     case 'boolean':
       if (typeof value !== 'boolean') fail('boolean 자리에는 true/false 가 와야 합니다')
       return String(value)
@@ -140,7 +151,7 @@ function generateHarness(signature, cases) {
     try {
       let args
       try {
-        args = JSON.parse(c.input && c.input.trim() !== '' ? c.input : '[]')
+        args = parseExact(c.input && c.input.trim() !== '' ? c.input : '[]')
       } catch {
         fail('인수가 올바른 JSON 배열이 아닙니다 (예: [10] 또는 [[1,2,3], "abc"])')
       }

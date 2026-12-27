@@ -91,6 +91,10 @@
     if (result.phase !== 'cases') return { level: 'fail', text: '케이스를 실행하지 못했습니다 (' + (result.message || result.error || result.phase) + ')' }
     if (result.stopped) return { level: 'warn', text: '케이스 실행이 중지되었습니다' }
     if (result.ok) return { level: 'ok', text: '시험 케이스 ' + result.total + '개 모두 통과' }
+    const noExpected = (result.caseResults || []).filter((r) => r.status === 'no-expected').length
+    if (noExpected > 0 && result.passed + noExpected === result.total) {
+      return { level: 'warn', text: '시험 케이스 ' + result.passed + ' / ' + result.total + ' 통과. 기대값이 비어 확인하지 못한 케이스가 ' + noExpected + '개 있습니다' }
+    }
     return { level: 'fail', text: '시험 케이스 ' + result.passed + ' / ' + result.total + ' 통과 (실패가 있습니다)' }
   }
 

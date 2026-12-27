@@ -6,6 +6,7 @@
   const STATUS_TEXT = {
     pass: '통과',
     fail: '실패',
+    'no-expected': '기대값 없음',
     timeout: '시간 초과',
     error: '오류',
     truncated: '출력 초과',
@@ -179,7 +180,7 @@
       }
       resultBox.hidden = false
       if (r.stale) resultBox.appendChild(el('span', 'out-note', '고치기 전 결과: '))
-      const head = el('span', r.status === 'pass' ? 'out-note-ok' : 'out-note-fail', `${STATUS_TEXT[r.status] || r.status}`)
+      const head = el('span', r.status === 'pass' ? 'out-note-ok' : r.status === 'no-expected' ? 'out-note' : 'out-note-fail', `${STATUS_TEXT[r.status] || r.status}`)
       resultBox.appendChild(head)
       if (typeof r.durationMs === 'number') resultBox.appendChild(el('span', 'out-note', `  ${window.runSummary.formatMs(r.durationMs)}\n`))
       else resultBox.appendChild(document.createTextNode('\n'))

@@ -160,3 +160,35 @@ test('Java 함수 문제: 컴파일 확인(compile)은 케이스 없이도 된�
     f.cleanup()
   }
 })
+
+test('기대 값을 비워 둔 케이스는 통과로 세지 않고 기대값 없음으로 알린다', async () => {
+  const f = makeFixture('Solution.js', 'function solution() {}\n')
+  try {
+    const cases = [
+      { id: 'a', input: '', expected: '' },
+      { id: 'b', input: '[]', expected: 'null' },
+    ]
+    const r = await f.service.start(req(f, 'Solution.js', cases)).done
+    assert.deepStrictEqual(r.caseResults.map((c) => c.status), ['no-expected', 'pass'])
+    assert.strictEqual(r.ok, false)
+    assert.strictEqual(r.passed, 1)
+  } finally {
+    f.cleanup()
+  }
+})
+
+test('Java 함수 문제: long 의 끝자리 하나까지 구분한다', { skip: skipNoJdk }, async () => {
+  const f = makeFixture('Solution.java', 'class Solution { public long solution(long n) { return n; } }\n')
+  try {
+    const cases = [
+      { id: 'a', input: '[9223372036854775807]', expected: '9223372036854775807' },
+      { id: 'b', input: '[9223372036854775807]', expected: '9223372036854775806' },
+      { id: 'c', input: '[1234567891]', expected: '1234567890' },
+    ]
+    const r = await f.service.start(req(f, 'Solution.java', cases)).done
+    assert.deepStrictEqual(r.caseResults.map((c) => c.status), ['pass', 'fail', 'fail'])
+    assert.strictEqual(r.caseResults[1].diff.actual, '9223372036854775807')
+  } finally {
+    f.cleanup()
+  }
+})

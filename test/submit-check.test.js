@@ -78,4 +78,8 @@ test('케이스 결과를 항목으로 바꾼다', () => {
   assert.strictEqual(casesItem({ phase: 'cases', ok: false, stopped: true, passed: 0, total: 3 }, 3).level, 'warn')
   assert.strictEqual(casesItem({ phase: 'compile', ok: false }, 3).level, 'fail')
   assert.strictEqual(casesItem(null, 2).level, 'warn')
+  const mixed = (...statuses) => ({ phase: 'cases', ok: false, passed: 1, total: statuses.length, caseResults: statuses.map((status) => ({ status })) })
+  assert.strictEqual(casesItem(mixed('pass', 'no-expected'), 2).level, 'warn')
+  assert.ok(casesItem(mixed('pass', 'no-expected'), 2).text.includes('기대값'))
+  assert.strictEqual(casesItem(mixed('pass', 'no-expected', 'fail'), 3).level, 'fail')
 })

@@ -171,7 +171,7 @@ function createRunService(deps) {
   return { start }
 }
 
-// 케이스 하나의 실행 결과를 pass / fail / timeout / error / truncated / stopped 로 분류한다.
+// 케이스 하나의 실행 결과를 pass / fail / no-expected(기대값이 비어 맞는지 알 수 없음) / timeout / error / truncated / stopped 로 분류한다.
 function classifyCase(c, r, clean, kind) {
   const base = { id: c.id, exitCode: r.code, durationMs: r.durationMs, stdout: r.stdout, stderr: clean(r.stderr) }
   if (r.stopped) return { ...base, status: 'stopped' }
@@ -184,9 +184,13 @@ function classifyCase(c, r, clean, kind) {
     if (line === '') return { ...base, status: 'error', message: '반환값이 출력되지 않았습니다' }
     const cmp = compareJson(c.expected, line)
     if (cmp.pass) return { ...base, status: 'pass' }
+    if (cmp.error === 'NO_EXPECTED') return { ...base, status: 'no-expected', message: '기대 반환값이 비어 있어 맞는지 확인하지 못했습니다. 기대 출력 칸을 채우세요(아무것도 없음은 null).' }
     return { ...base, status: 'fail', diff: { value: true, expected: cmp.expectedText, actual: cmp.actualText, error: cmp.error } }
   }
   const diff = compareOutput(c.expected, r.stdout)
+  // 추가만 하고 비워 둔 케이스에 아무것도 출력하지 않는 풀이가 통과하지 않게 한다. 입력이 있으면 "출력 없음"이 정답일 수 있다.
+  const blank = (text) => String(text || '').trim() === ''
+  if (diff.pass && blank(c.input) && blank(c.expected)) return { ...base, status: 'no-expected', message: '입력과 기대 출력이 모두 비어 있어 맞는지 확인하지 못했습니다.' }
   return diff.pass ? { ...base, status: 'pass' } : { ...base, status: 'fail', diff }
 }
 

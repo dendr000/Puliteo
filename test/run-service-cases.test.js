@@ -161,3 +161,17 @@ test('Python: 케이스 실행', { skip: skipNoPython }, async () => {
     f.cleanup()
   }
 })
+
+test('입력과 기대 출력을 모두 비운 케이스는 아무것도 출력하지 않아도 통과가 아니다', async () => {
+  const f = makeFixture('Main.js', '// 아직 쓰지 않음\n')
+  try {
+    const cases = [
+      { id: 'a', input: '', expected: '' },
+      { id: 'b', input: '0\n', expected: '' }, // "출력 없음"이 정답인 문제
+    ]
+    const r = await f.service.start(req(f, 'Main.js', cases)).done
+    assert.deepStrictEqual(r.caseResults.map((c) => c.status), ['no-expected', 'pass'])
+  } finally {
+    f.cleanup()
+  }
+})
