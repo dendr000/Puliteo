@@ -34,6 +34,7 @@ Puliteo/
       process-runner.js  외부 프로그램 실행(시간 제한·출력 상한·중지)
       run-service.js   임시 폴더에서 컴파일·실행하고 정리
       tool-locator.js  javac/java/python 위치 찾기
+      code-backup.js   풀이 코드를 덮기 전 백업
       json-file.js     앱 데이터 JSON 파일 읽기·쓰기·백업(케이스·지문·SQL 묶음·설정 공용)
       case-store.js    시험 케이스 저장(cases.json)
       code-hash.js     코드 정규화와 해시(진행 현황)
@@ -110,6 +111,7 @@ Puliteo/
     run-service-java.test.js  Java 컴파일·실행(실제 javac)
     run-service-script.test.js  Python·JS 실행(실제 실행)
     run-summary.test.js     결과 요약
+    code-backup.test.js     덮기 전 코드 백업
     json-file.test.js       JSON 파일 읽기·쓰기·백업
     storage-safety.test.js  깨짐·잠김 때 네 저장소가 자료를 지키는지
     case-store.test.js      케이스 저장

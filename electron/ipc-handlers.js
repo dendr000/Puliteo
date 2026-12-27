@@ -1,8 +1,10 @@
 // Copyright (c) dendr000. MIT License.
 // 화면(렌더러)이 부를 수 있는 기능을 허용 목록으로만 등록한다.
-const { ipcMain, dialog, app, clipboard } = require('electron')
+const { ipcMain, dialog, app, clipboard, shell } = require('electron')
+const fs = require('node:fs')
 const { scanProblems } = require('./core/scanner')
 const files = require('./core/solution-files')
+const { createCodeBackup } = require('./core/code-backup')
 const { createCaseStore } = require('./core/case-store')
 const { createStatementStore } = require('./core/statement-store')
 const { extractExamples, markExisting } = require('./core/statement-examples')
@@ -53,13 +55,26 @@ function registerIpcHandlers(getWindow, appId) {
   ipcMain.handle('problems:progressAll', () => progressAll(settings.get().root))
   ipcMain.handle('problems:progressOne', (_e, problemId) => (typeof problemId === 'string' ? progressOne(settings.get().root, problemId) : null))
 
+  const codeBackup = createCodeBackup(app.getPath('userData'))
   // 풀이 파일 읽기·저장. 인수 검사는 solution-files 가 한다(화면 값은 믿지 않는다).
   ipcMain.handle('files:read', (_e, problemId, fileName) => files.readSolution(settings.get().root, problemId, fileName))
   ipcMain.handle('files:stat', (_e, problemId, fileName) => files.statSolution(settings.get().root, problemId, fileName))
   ipcMain.handle('files:write', (_e, problemId, fileName, content, baseMtimeMs, force) =>
-    files.writeSolution(settings.get().root, problemId, fileName, content, baseMtimeMs, force === true),
+    files.writeSolution(settings.get().root, problemId, fileName, content, baseMtimeMs, force === true, codeBackup),
   )
-  ipcMain.handle('files:restoreOriginal', (_e, problemId, fileName) => files.restoreOriginal(settings.get().root, problemId, fileName))
+  ipcMain.handle('files:restoreOriginal', (_e, problemId, fileName, unsaved) =>
+    files.restoreOriginal(settings.get().root, problemId, fileName, { backup: codeBackup, unsaved }),
+  )
+  ipcMain.handle('files:backupCode', (_e, problemId, fileName, text) => codeBackup.save(problemId, fileName, text))
+  // 백업 폴더를 탐색기로 연다. 여는 위치는 고정이라 화면에서 받지 않는다.
+  ipcMain.handle('files:openBackups', async () => {
+    try {
+      fs.mkdirSync(codeBackup.dir, { recursive: true })
+      return { ok: (await shell.openPath(codeBackup.dir)) === '' }
+    } catch {
+      return { ok: false }
+    }
+  })
   // 실행: 한 번에 하나만 돈다. 출력은 run:event 로 조금씩 보내고, 끝나면 type 'done' 으로 결과를 보낸다.
   // SQL 기본 데이터 묶음(내장 수정본과 사용자 묶음). 실행기는 tools.sqlPresets() 로 최신 내용을 읽는다.
   const sqlPresets = createSqlPresetStore(app.getPath('userData'), builtinList())

@@ -9,6 +9,7 @@
     { id: 'submitCheck', label: '제출 전 점검', group: '파일', key: 'Ctrl+Shift+Enter' },
     { id: 'copyAll', label: '코드 전체 복사', group: '파일', key: 'Ctrl+Shift+C' },
     { id: 'restore', label: '시작 코드로 되돌리기', group: '파일', key: 'Ctrl+Shift+R' },
+    { id: 'openCodeBackups', label: '코드 백업 폴더 열기', group: '파일', key: '' },
     { id: 'quit', label: '종료', group: '파일', key: '' },
     // fixed: 편집기(Monaco)가 정한 키를 메뉴에 보여 주기만 한다(바꿀 수 없고 단축키 설정 목록에도 없다).
     { id: 'undo', label: '실행 취소', group: '편집', key: '', fixed: 'Ctrl+Z' },

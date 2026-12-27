@@ -19,7 +19,10 @@ contextBridge.exposeInMainWorld('runnerApi', {
   statFile: (problemId, fileName) => ipcRenderer.invoke('files:stat', problemId, fileName),
   writeFile: (problemId, fileName, content, baseMtimeMs, force) =>
     ipcRenderer.invoke('files:write', problemId, fileName, content, baseMtimeMs, force === true),
-  restoreOriginal: (problemId, fileName) => ipcRenderer.invoke('files:restoreOriginal', problemId, fileName),
+  // unsaved: 편집기의 지금 코드. 덮어쓰기 전에 파일 내용과 함께 백업한다.
+  restoreOriginal: (problemId, fileName, unsaved) => ipcRenderer.invoke('files:restoreOriginal', problemId, fileName, unsaved),
+  backupCode: (problemId, fileName, text) => ipcRenderer.invoke('files:backupCode', problemId, fileName, text),
+  openCodeBackups: () => ipcRenderer.invoke('files:openBackups'),
   // request.useCases 가 true 면 저장된 케이스를 전부(또는 caseIds 만) 실행한다.
   startRun: (request) => ipcRenderer.invoke('run:start', request),
   listCases: (problemId) => ipcRenderer.invoke('cases:list', problemId),

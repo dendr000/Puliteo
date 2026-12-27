@@ -6,6 +6,7 @@
   const MONACO_LANGUAGE = { java: 'java', python: 'python', javascript: 'javascript', c: 'c', cpp: 'cpp', sql: 'sql' }
   const STATE_TEXT = { clean: '저장됨', dirty: '저장 대기 중...', saving: '저장 중...', error: '저장 실패' }
   const POLL_MS = 1500
+  const BACKUP_FAILED_TEXT = '이전 코드를 백업하지 못해 그대로 두었습니다'
 
   function el(tag, className, text) {
     const node = document.createElement(tag)
@@ -112,7 +113,7 @@
         lastError = '다른 프로그램이 파일을 바꿨습니다'
         showBanner('이 파일을 다른 프로그램(VS Code 등)이 바꿨습니다. 어느 쪽을 쓸까요?', [
           ['내 코드로 덮어쓰기', async () => { await overwrite() }],
-          ['파일 내용 불러오기', async () => { await reloadFromDisk('파일 내용을 불러왔습니다') }],
+          ['파일 내용 불러오기', discardMine],
         ])
         return false
       }
@@ -130,10 +131,24 @@
         if (options.onSaved) options.onSaved(problem)
         hideBanner()
         saver.reset()
-        flash('덮어썼습니다')
+        flash('덮어썼습니다(이전 내용은 백업함)')
+      } else if (result.error === 'BACKUP_FAILED') {
+        flash(BACKUP_FAILED_TEXT)
       } else {
         flash('덮어쓰기 실패 (' + (result.error || '알 수 없음') + ')')
       }
+    }
+
+    // 충돌 때 파일 쪽을 고름: 편집기에 있던 내 코드를 백업하고 파일 내용을 불러온다.
+    async function discardMine() {
+      const { problem, file } = current
+      const backup = await api.backupCode(problem.id, file.name, model.getValue())
+      if (!current || current.file !== file) return
+      if (!backup.ok) {
+        flash(BACKUP_FAILED_TEXT)
+        return
+      }
+      await reloadFromDisk('파일 내용을 불러왔습니다(내 코드는 백업함)')
     }
 
     async function reloadFromDisk(message) {
@@ -167,7 +182,7 @@
         renderStatus(saver.state)
         showBanner('편집 중에 다른 프로그램(VS Code 등)이 이 파일을 바꿨습니다. 어느 쪽을 쓸까요?', [
           ['내 코드로 덮어쓰기', async () => { await overwrite() }],
-          ['파일 내용 불러오기', async () => { await reloadFromDisk('파일 내용을 불러왔습니다') }],
+          ['파일 내용 불러오기', discardMine],
         ])
       }
     }
@@ -181,9 +196,22 @@
 
     async function restore() {
       if (!current || !model) return
-      if (!window.confirm('시작 코드로 되돌립니다. 지금 작성한 코드는 파일에서 사라집니다(Ctrl+Z 로는 되살릴 수 있음). 계속할까요?')) return
       const { problem, file } = current
-      const result = await api.restoreOriginal(problem.id, file.name)
+      const agreed = await window.confirmDialog.open({
+        title: '시작 코드로 되돌릴까요?',
+        message: '지금 작성한 코드는 백업해 두고 파일을 시작 코드로 바꿉니다. 백업은 메뉴 파일 > "코드 백업 폴더 열기"에서 찾을 수 있습니다.',
+        confirmLabel: '되돌리기',
+        cancelLabel: '취소',
+      })
+      if (!agreed || !current || current.file !== file) return
+      await saver.flush() // 진행 중인 저장이 되돌린 파일을 다시 덮지 않게 끝낸다
+      if (!current || current.file !== file) return
+      const result = await api.restoreOriginal(problem.id, file.name, model.getValue())
+      if (!current || current.file !== file) return
+      if (result.error === 'BACKUP_FAILED') {
+        flash(BACKUP_FAILED_TEXT)
+        return
+      }
       if (!result.ok) {
         flash(result.error === 'ORIGINAL_NOT_FOUND' ? '시작 코드(original)를 찾을 수 없습니다' : '되돌리기 실패 (' + result.error + ')')
         return
@@ -195,7 +223,7 @@
       if (options.onSaved) options.onSaved(problem)
       hideBanner()
       saver.reset()
-      flash('시작 코드로 되돌렸습니다')
+      flash('시작 코드로 되돌렸습니다(이전 코드는 백업함)')
     }
 
     async function ensureEditor() {

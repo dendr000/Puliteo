@@ -79,7 +79,8 @@ function statSolution(root, problemId, fileName) {
 
 // 저장. baseMtimeMs 는 화면이 마지막으로 읽거나 저장했을 때의 수정 시각이다.
 // 그 사이 다른 프로그램(VS Code 등)이 파일을 바꿨으면 덮어쓰지 않고 CONFLICT 를 알린다. force 면 덮어쓴다.
-function writeSolution(root, problemId, fileName, content, baseMtimeMs, force) {
+// backup(code-backup.js)을 주면 force 로 덮기 전에 지금 파일을 백업하고, 백업하지 못하면 덮지 않는다.
+function writeSolution(root, problemId, fileName, content, baseMtimeMs, force, backup) {
   const r = resolveUnder(root, problemId, fileName)
   if (r.error) return fail(r.error)
   if (typeof content !== 'string') return fail('BAD_ARGUMENT')
@@ -93,6 +94,16 @@ function writeSolution(root, problemId, fileName, content, baseMtimeMs, force) {
   }
   if (!force && typeof baseMtimeMs === 'number' && current.mtimeMs !== baseMtimeMs) {
     return fail('CONFLICT', { mtimeMs: current.mtimeMs })
+  }
+
+  if (force && backup) {
+    let before
+    try {
+      before = fs.readFileSync(r.path)
+    } catch (e) {
+      return fail('BACKUP_FAILED', { message: e && e.code ? String(e.code) : 'unknown' })
+    }
+    if (!before.equals(Buffer.from(content, 'utf8')) && !backup.save(problemId, fileName, before).ok) return fail('BACKUP_FAILED')
   }
 
   // 임시 파일에 쓴 뒤 이름을 바꿔 교체한다: 쓰는 도중 꺼져도 원본이 반쯤 쓰인 채 남지 않는다.
@@ -113,10 +124,16 @@ function writeSolution(root, problemId, fileName, content, baseMtimeMs, force) {
 }
 
 // 시작 코드로 되돌린다: original 의 내용을 풀이 파일에 덮어쓰고 그 내용을 돌려준다.
-function restoreOriginal(root, problemId, fileName) {
+// options: { backup, unsaved: 편집기의 코드. 저장하지 못해 파일과 다르면 이것도 백업한다 }
+function restoreOriginal(root, problemId, fileName, { backup, unsaved } = {}) {
   const original = readOriginal(root, problemId, fileName)
   if (!original.ok) return original
-  const written = writeSolution(root, problemId, fileName, original.content, undefined, true)
+  if (backup && typeof unsaved === 'string' && unsaved !== original.content) {
+    const onDisk = readSolution(root, problemId, fileName)
+    if (!onDisk.ok) return onDisk
+    if (unsaved !== onDisk.content && !backup.save(problemId, fileName, unsaved).ok) return fail('BACKUP_FAILED')
+  }
+  const written = writeSolution(root, problemId, fileName, original.content, undefined, true, backup)
   if (!written.ok) return written
   return { ok: true, content: original.content, mtimeMs: written.mtimeMs, size: written.size }
 }

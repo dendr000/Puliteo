@@ -232,6 +232,7 @@
     submitCheck: () => submitFlow.open(),
     copyAll: () => editorPane.copyAll(),
     restore: () => editorPane.restore(),
+    openCodeBackups: () => api.openCodeBackups(),
     quit: () => window.close(), // 닫기 전에 저장하는 기존 흐름(onBeforeClose)을 그대로 탄다
     toggleSidebar: () => setSidebarCollapsed(!layout.classList.contains('sidebar-collapsed')),
     toggleTheme: () => document.getElementById('theme-button').click(),
