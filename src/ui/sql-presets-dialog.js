@@ -24,13 +24,26 @@
   function createSqlPresetsDialog(api) {
     let overlay = null
     let returnFocus = null
+    let isDirty = () => false // 창이 열려 있을 때만 고친 내용이 있을 수 있다
+    const DIRTY_TEXT = 'SQL 기본 데이터에 저장하지 않은 수정이 있습니다'
+
+    // 고친 내용을 버려도 되면 true. 고친 것이 없으면 묻지 않는다.
+    async function canDiscard(label) {
+      if (!isDirty()) return true
+      if (window.confirmDialog.isOpen()) return false
+      return window.confirmDialog.askDiscard(DIRTY_TEXT, label)
+    }
+
+    async function tryClose() {
+      if (await canDiscard('저장하지 않고 닫기')) close()
+    }
 
     function onKey(e) {
       if (window.focusTrap.handleTab(overlay, e)) return
       if (e.key === 'Escape') {
         e.preventDefault()
         e.stopPropagation()
-        close()
+        tryClose()
       }
     }
 
@@ -88,7 +101,7 @@
         message.textContent = msg || ''
         message.dataset.kind = kind || ''
       }
-      const isDirty = () => text.value !== loadedSql
+      isDirty = () => text.value !== loadedSql
       const current = () => presets.find((p) => p.id === currentId)
 
       function showCurrent() {
@@ -120,12 +133,12 @@
         showCurrent()
       }
 
-      select.addEventListener('change', () => {
-        if (isDirty() && !window.confirm('저장하지 않은 수정이 있습니다. 버리고 다른 묶음을 볼까요?')) {
-          select.value = currentId
-          return
-        }
-        currentId = select.value
+      select.addEventListener('change', async () => {
+        const wanted = select.value
+        select.value = currentId
+        if (!(await canDiscard('저장하지 않고 바꾸기'))) return
+        select.value = wanted
+        currentId = wanted
         showCurrent()
       })
       addButton.addEventListener('click', () => {
@@ -133,6 +146,7 @@
         if (!newRow.hidden) nameInput.focus()
       })
       createButton.addEventListener('click', async () => {
+        if (!(await canDiscard('저장하지 않고 만들기'))) return
         const id = nameInput.value.trim()
         const r = await api.addSqlPreset(id, NEW_TEMPLATE)
         if (!r.ok) return say(r.message || '만들지 못했습니다.', 'error')
@@ -161,9 +175,9 @@
         await reload()
         say('삭제했습니다.', 'ok')
       })
-      closeButton.addEventListener('click', close)
+      closeButton.addEventListener('click', tryClose)
       overlay.addEventListener('mousedown', (e) => {
-        if (e.target === overlay && !isDirty()) close()
+        if (e.target === overlay) tryClose()
       })
 
       document.body.appendChild(overlay)
@@ -183,10 +197,16 @@
       window.appActions.setModal(false)
       overlay.remove()
       overlay = null
+      isDirty = () => false
       if (returnFocus && returnFocus.focus) returnFocus.focus()
     }
 
-    return { open, close }
+    return {
+      open,
+      close,
+      // SQL 은 실행되는 문장만 저장할 수 있어 자동으로 저장하지 않고, 떠나기 전에 묻게 한다.
+      saveBeforeLeave: async () => (isDirty() ? { ok: false, reason: DIRTY_TEXT } : { ok: true }),
+    }
   }
 
   window.createSqlPresetsDialog = createSqlPresetsDialog

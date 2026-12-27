@@ -1,6 +1,8 @@
 // Copyright (c) dendr000. MIT License.
 // 앱 디자인의 확인 창. 안전한 쪽(취소) 버튼에 포커스를 두어 Enter 나 Esc 로는 아무것도 잃지 않는다.
 (function () {
+  let openCount = 0
+
   function el(tag, className, text) {
     const node = document.createElement(tag)
     if (className) node.className = className
@@ -17,6 +19,7 @@
   // options: { title, message, confirmLabel, cancelLabel }. 확인을 누르면 true, 취소·Esc·바깥 누르기는 false.
   function open(options) {
     return new Promise((resolve) => {
+      openCount++
       const returnFocus = document.activeElement
       const wasModal = window.appActions.isModal()
       const overlay = el('div', 'dialog-overlay')
@@ -32,6 +35,7 @@
       overlay.appendChild(box)
 
       function finish(result) {
+        openCount--
         window.removeEventListener('keydown', onKey, true)
         window.appActions.setModal(wasModal)
         overlay.remove()
@@ -61,5 +65,15 @@
     })
   }
 
-  window.confirmDialog = { open }
+  // 저장하지 못한(않은) 내용을 버려도 되는지 묻는다. 버려도 되면 true.
+  function askDiscard(reason, discardLabel) {
+    return open({
+      title: '저장하지 못한 내용이 있습니다',
+      message: reason.replace(/\.$/, '') + '. 이대로 진행하면 그 내용이 사라집니다. 돌아가면 내용을 복사하거나 다시 저장할 수 있습니다.',
+      confirmLabel: discardLabel,
+      cancelLabel: '돌아가기',
+    })
+  }
+
+  window.confirmDialog = { open, askDiscard, isOpen: () => openCount > 0 }
 })()

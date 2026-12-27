@@ -65,6 +65,19 @@ test('묻는 창은 한 번에 하나만 띄운다', async () => {
   assert.strictEqual(count, 1)
 })
 
+test('다른 곳의 확인 창이 떠 있으면 저장도 묻기도 하지 않고 닫기만 멈춘다', async () => {
+  const log = []
+  const guard = createLeaveGuard({ save: async () => log.push('save'), ask: async () => log.push('ask'), isAsking: () => true })
+  assert.strictEqual(await guard.canLeave('버리기', () => log.push('hold')), false)
+  assert.deepStrictEqual(log, ['hold'])
+})
+
+test('저장할 것을 따로 주면 그것만 저장한다', async () => {
+  const { guard, asked } = leave({ ok: false, reason: '코드' }, false)
+  assert.strictEqual(await guard.canLeave('옮기기', null, async () => ({ ok: true })), true)
+  assert.strictEqual(asked.length, 0)
+})
+
 function closing() {
   const log = []
   let timer = null

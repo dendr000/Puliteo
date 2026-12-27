@@ -123,6 +123,11 @@
           show('fail', prep.reason)
           return
         }
+        const panels = await deps.runPanel.saveBeforeLeave()
+        if (!panels.ok) {
+          show('fail', panels.reason)
+          return
+        }
         // 2) 코드 점검
         for (const it of window.submitCheck.staticChecks(target.file.language, target.file.kind, deps.editorPane.getText())) show(it.level, it.text)
         if (cancelled) return

@@ -104,7 +104,7 @@ Puliteo/
     scanner.test.js         스캐너(임시 폴더)
     problem-filter.test.js  검색·필터
     solution-files.test.js  파일 읽기·저장·충돌·되돌리기
-    leave-guard.test.js     저장 못 한 코드가 있을 때 닫기·떠나기
+    leave-guard.test.js     저장 못 한 내용이 있을 때 닫기·떠나기
     autosaver.test.js       자동 저장 타이밍
     process-runner.test.js  프로세스 실행(제한·중지·입력)
     run-service-java.test.js  Java 컴파일·실행(실제 javac)

@@ -365,8 +365,8 @@
       onOpened,
       start,
       stop,
-      // 떠나기 전 저장: 지문 탭의 글
-      saveBeforeLeave: () => statementPanel.saveBeforeLeave(),
+      // 떠나기 전 저장: 케이스와 지문
+      saveBeforeLeave: () => window.leaveGuard.saveAll([casesPanel.saveBeforeLeave, statementPanel.saveBeforeLeave]),
       // 다른 기능(제출 전 점검)이 실행을 쓰는 동안 실행 버튼을 막는다.
       setExternalBusy(value) {
         external = value

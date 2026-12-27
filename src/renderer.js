@@ -50,20 +50,17 @@
   const submitFlow = window.createSubmitFlow(api, { editorPane, runPanel })
 
   const leaveGuard = window.leaveGuard.createLeaveGuard({
-    save: () => window.leaveGuard.saveAll([() => editorPane.saveBeforeLeave(), () => runPanel.saveBeforeLeave()]),
-    ask: (reason, discardLabel) =>
-      window.confirmDialog.open({
-        title: '저장하지 못한 내용이 있습니다',
-        message: reason + '. 지금 떠나면 저장하지 못한 내용이 사라집니다. 돌아가면 내용을 복사하거나 다시 저장할 수 있습니다.',
-        confirmLabel: discardLabel,
-        cancelLabel: '돌아가기',
-      }),
+    save: () => window.leaveGuard.saveAll([() => editorPane.saveBeforeLeave(), () => runPanel.saveBeforeLeave(), () => sqlPresetsDialog.saveBeforeLeave()]),
+    ask: window.confirmDialog.askDiscard,
+    isAsking: window.confirmDialog.isOpen,
   })
 
   // 문제를 연다. 저장하지 못한 변경 때문에 사용자가 이동을 취소하면 목록 선택을 원래대로 돌린다.
   async function showWorkspace(problem, level) {
-    workspace.classList.add('has-editor')
-    const moved = await editorPane.open(problem, level)
+    // 케이스·지문은 문제를 옮기면 화면에서 사라지므로 먼저 저장한다. 코드는 editorPane.open 이 저장하고 묻는다.
+    const saved = await leaveGuard.canLeave('저장하지 않고 옮기기', null, runPanel.saveBeforeLeave)
+    if (saved) workspace.classList.add('has-editor')
+    const moved = saved && (await editorPane.open(problem, level))
     if (moved) {
       openedId = problem.id
       writeSaved(LAST_PROBLEM_KEY, problem.id)

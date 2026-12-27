@@ -2,6 +2,7 @@
 // 실행 패널의 "케이스" 탭: 문제별 시험 케이스(입력, 기대 출력)를 만들고 고치고, 전부 실행해 통과/실패를 본다.
 // 글자는 textContent 로만 넣는다.
 (function () {
+  const SAVE_DELAY_MS = 800
   const STATUS_TEXT = {
     pass: '통과',
     fail: '실패',
@@ -10,6 +11,12 @@
     truncated: '출력 초과',
     stopped: '중지',
     skipped: '건너뜀',
+  }
+
+  const ERROR_TEXT = {
+    TEXT_TOO_LONG: '입력과 기대 출력은 각각 100KB 까지',
+    NAME_TOO_LONG: '이름은 80자까지',
+    NOT_FOUND: '이미 지워진 케이스',
   }
 
   function el(tag, className, text) {
@@ -79,6 +86,63 @@
     let notice = '' // 케이스 파일을 못 읽었을 때의 안내
     let unsubscribe = null
 
+    let lastError = ''
+    let saving = false
+    const editedDuringRun = new Set() // 실행 중에 고친 케이스: 돌아온 결과는 고치기 전 것이다
+
+    // 칸을 고치면 자동으로 저장한다. 저장한 뒤에도 칸은 다시 채우지 않는다(커서가 튀지 않게).
+    const saver = window.autosaver.createAutosaver({
+      delay: SAVE_DELAY_MS,
+      async save() {
+        const target = problemId
+        const id = selectedId
+        if (!target || !id) return true
+        lastError = '케이스를 저장하지 못했습니다'
+        const r = await api.saveCase(target, { id, name: nameInput.value, input: inputArea.value, expected: expectedArea.value })
+        if (!r.ok) {
+          lastError = r.message || '케이스를 저장하지 못했습니다 (' + (ERROR_TEXT[r.error] || r.error) + ')'
+          return false
+        }
+        if (target === problemId) applySaved(r.case)
+        return true
+      },
+      onState(state) {
+        if (state === 'dirty') setFormStatus('저장 대기 중...')
+        else if (state === 'error') setFormStatus(lastError)
+        else if (state === 'clean' && saving) setFormStatus('저장됨')
+        saving = state === 'saving'
+      },
+    })
+
+    // 저장된 내용을 목록에 반영한다. 이전 결과는 내용이 바뀌었으니 '고치기 전 결과'로만 남긴다.
+    function applySaved(saved) {
+      const index = cases.findIndex((c) => c.id === saved.id)
+      if (index < 0) return
+      const renamed = cases[index].name !== saved.name
+      cases[index] = saved
+      if (running) editedDuringRun.add(saved.id)
+      const old = results.get(saved.id)
+      const outdated = Boolean(old) && !old.stale
+      if (outdated) {
+        results.set(saved.id, { ...old, stale: true })
+        if (saved.id === selectedId) renderResult()
+        renderSummary()
+      }
+      if (renamed || outdated) renderList()
+    }
+
+    function addResult(id, result) {
+      results.set(id, editedDuringRun.has(id) ? { ...result, stale: true } : result)
+    }
+
+    // 칸의 내용을 다른 것으로 바꾸기 전에 부른다. false 면 사용자가 남기로 한 것이다.
+    async function leaveForm() {
+      await saver.flush()
+      if (saver.state !== 'error') return true
+      if (window.confirmDialog.isOpen()) return false
+      return window.confirmDialog.askDiscard(lastError, '저장하지 않고 옮기기')
+    }
+
     function setFormStatus(text) {
       formStatus.textContent = text
     }
@@ -95,7 +159,7 @@
         btn.type = 'button'
         btn.appendChild(el('span', 'cases-item-name', c.name))
         const r = results.get(c.id)
-        if (r) {
+        if (r && !r.stale) {
           const badge = el('span', 'cases-badge', STATUS_TEXT[r.status] || r.status)
           badge.dataset.status = r.status
           btn.appendChild(badge)
@@ -114,6 +178,7 @@
         return
       }
       resultBox.hidden = false
+      if (r.stale) resultBox.appendChild(el('span', 'out-note', '고치기 전 결과: '))
       const head = el('span', r.status === 'pass' ? 'out-note-ok' : 'out-note-fail', `${STATUS_TEXT[r.status] || r.status}`)
       resultBox.appendChild(head)
       if (typeof r.durationMs === 'number') resultBox.appendChild(el('span', 'out-note', `  ${window.runSummary.formatMs(r.durationMs)}\n`))
@@ -135,6 +200,7 @@
     }
 
     function fillForm(c) {
+      saver.reset()
       nameInput.value = c ? c.name : ''
       inputArea.value = c ? c.input : ''
       expectedArea.value = c ? c.expected : ''
@@ -143,16 +209,18 @@
       renderResult()
     }
 
-    function select(id) {
+    async function select(id) {
+      if (id === selectedId || !(await leaveForm())) return
       selectedId = id
       fillForm(cases.find((c) => c.id === id) || null)
       renderList()
     }
 
     function renderSummary() {
-      const done = [...results.values()].filter((r) => r.status !== 'skipped')
+      const done = [...results.values()].filter((r) => r.status !== 'skipped' && !r.stale)
       if (done.length === 0) {
         summary.textContent = cases.length > 0 ? `${cases.length}개` : ''
+        delete summary.dataset.kind
         return
       }
       const passed = done.filter((r) => r.status === 'pass').length
@@ -171,19 +239,22 @@
       renderSummary()
     }
 
-    async function saveCurrent() {
-      if (!problemId) return
-      const item = { name: nameInput.value, input: inputArea.value, expected: expectedArea.value }
-      if (selectedId) item.id = selectedId
-      const r = await api.saveCase(problemId, item)
-      if (!r.ok) {
-        setFormStatus(r.message || '저장 실패 (' + r.error + ')')
-        return
-      }
-      selectedId = r.case.id
-      results.delete(r.case.id) // 내용이 바뀌었으니 이전 결과는 무효
-      await reload(true)
-      setFormStatus('저장했습니다')
+    // "저장" 버튼: 자동 저장을 기다리지 않고 지금 저장한다.
+    async function saveNow() {
+      await saver.flush()
+      if (saver.state !== 'clean') return
+      const c = cases.find((x) => x.id === selectedId)
+      if (c && nameInput.value.trim() === '') nameInput.value = c.name // 이름을 비우면 이전 이름을 쓴다
+      setFormStatus('저장됨')
+    }
+
+    // 다른 곳에서 케이스가 늘었을 때: 저장하지 못한 글이 칸에 있으면 칸은 두고 목록만 새로 읽는다.
+    async function reloadFromOutside() {
+      await saver.flush()
+      if (saver.state !== 'error') return reload(true)
+      cases = await api.listCases(problemId)
+      renderList()
+      renderSummary()
     }
 
     async function add(initial) {
@@ -191,6 +262,7 @@
         hooks.onStatus('먼저 왼쪽에서 문제를 고르세요', 'fail')
         return null
       }
+      if (!(await leaveForm())) return null
       const r = await api.saveCase(problemId, { name: '', input: initial ? initial.input : '', expected: initial ? initial.expected : '' })
       if (!r.ok) {
         hooks.onStatus(r.message || '케이스를 추가하지 못했습니다 (' + r.error + ')', 'fail')
@@ -204,8 +276,10 @@
     async function removeCurrent() {
       if (!problemId || !selectedId) return
       if (!window.confirm('이 케이스를 삭제할까요?')) return
+      saver.reset() // 지울 케이스를 다시 저장하지 않게
       const r = await api.removeCase(problemId, selectedId)
       if (!r.ok) {
+        saver.changed() // 못 지웠으면 칸의 내용은 계속 저장 대상이다
         setFormStatus(r.message || '삭제 실패 (' + r.error + ')')
         return
       }
@@ -217,7 +291,7 @@
     function onEvent(event) {
       if (event.runId !== activeRunId) return
       if (event.type === 'case-done') {
-        results.set(event.id, event.result)
+        addResult(event.id, event.result)
         renderList()
         if (event.id === selectedId) renderResult()
         renderSummary()
@@ -233,7 +307,7 @@
         runAllButton.disabled = false
         const r = event.result
         if (r.phase === 'cases') {
-          for (const cr of r.caseResults) results.set(cr.id, cr)
+          for (const cr of r.caseResults) addResult(cr.id, cr)
           renderList()
           renderResult()
           renderSummary()
@@ -263,7 +337,14 @@
         hooks.onStatus(prep.reason, 'fail')
         return
       }
+      // 칸에 쓴 내용으로 실행되도록 먼저 저장한다.
+      const saved = await saveBeforeLeave()
+      if (!saved.ok) {
+        hooks.onStatus(saved.reason, 'fail')
+        return
+      }
       results = new Map()
+      editedDuringRun.clear()
       renderList()
       renderResult()
       renderSummary()
@@ -284,6 +365,12 @@
       expectedArea.placeholder = isFunction ? '기대 반환값 (JSON, 예: 55 또는 "abc" 또는 [1,2])' : '기대 출력 (줄 끝 공백과 끝의 빈 줄은 무시하고 비교)'
     }
 
+    // 떠나기 전 저장: 저장하지 못한 케이스가 있으면 ok 가 false 이고 reason 에 이유가 있다.
+    async function saveBeforeLeave() {
+      await saver.flush()
+      return saver.state === 'error' ? { ok: false, reason: lastError } : { ok: true }
+    }
+
     function onOpened(problem) {
       isFunction = problem.kind === 'function'
       applyKind()
@@ -295,11 +382,15 @@
     }
 
     addButton.addEventListener('click', async () => {
-      await add(null)
-      nameInput.focus()
+      if (await add(null)) nameInput.focus()
     })
     runAllButton.addEventListener('click', runAll)
-    saveButton.addEventListener('click', saveCurrent)
+    saveButton.addEventListener('click', saveNow)
+    for (const field of [nameInput, inputArea, expectedArea]) {
+      field.addEventListener('input', () => {
+        if (selectedId) saver.changed()
+      })
+    }
     deleteButton.addEventListener('click', removeCurrent)
     unsubscribe = api.onRunEvent(onEvent)
 
@@ -308,7 +399,8 @@
       onOpened,
       runAll,
       // 다른 곳(지문 탭)에서 케이스를 추가한 뒤 목록을 다시 읽는다.
-      reload: () => reload(false),
+      reload: reloadFromOutside,
+      saveBeforeLeave,
       // 실행 결과를 그대로 새 케이스로 저장한다(기대 출력은 나중에 고칠 수 있다).
       async addFromRun(input, expected) {
         const c = await add({ input, expected })
