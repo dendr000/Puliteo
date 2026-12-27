@@ -35,9 +35,18 @@ function languageOf(fileName) {
   return LANGUAGES[path.extname(fileName).toLowerCase()] || null
 }
 
-function listProblemFiles(problemDir) {
+// 폴더 안의 항목들. 권한이 없는 등으로 읽을 수 없으면 null.
+function readDir(dir) {
+  try {
+    return fs.readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return null
+  }
+}
+
+function listProblemFiles(entries) {
   const files = []
-  for (const entry of fs.readdirSync(problemDir, { withFileTypes: true })) {
+  for (const entry of entries) {
     if (!entry.isFile()) continue
     const language = languageOf(entry.name)
     if (!language) continue
@@ -51,8 +60,9 @@ function titleFromFolder(rest) {
   return rest.replace(/_/g, ' ')
 }
 
-// 반환: { ok: true, root, levels: [{ level, folder, label, problems: [...] }], problemCount }
-//       { ok: false, error: 'ROOT_NOT_FOUND' | 'ROOT_NOT_DIRECTORY', root }
+// 반환: { ok: true, root, levels: [{ level, folder, label, problems: [...] }], problemCount, unreadable: ['단계/문제'] }
+//         unreadable: 읽을 수 없어 목록에서 뺀 단계·문제 폴더
+//       { ok: false, error: 'ROOT_NOT_FOUND' | 'ROOT_NOT_DIRECTORY' | 'ROOT_UNREADABLE', root }
 function scanProblems(root) {
   if (typeof root !== 'string' || root.trim() === '') return { ok: false, error: 'ROOT_NOT_FOUND', root }
   let stat
@@ -63,9 +73,13 @@ function scanProblems(root) {
   }
   if (!stat.isDirectory()) return { ok: false, error: 'ROOT_NOT_DIRECTORY', root }
 
+  const rootEntries = readDir(root)
+  if (!rootEntries) return { ok: false, error: 'ROOT_UNREADABLE', root }
+
   const levels = []
+  const unreadable = []
   let problemCount = 0
-  for (const levelEntry of fs.readdirSync(root, { withFileTypes: true })) {
+  for (const levelEntry of rootEntries) {
     if (!levelEntry.isDirectory()) continue
     const isAssignment = levelEntry.name === ASSIGNMENT_FOLDER
     const levelMatch = isAssignment ? null : LEVEL_RE.exec(levelEntry.name)
@@ -73,14 +87,25 @@ function scanProblems(root) {
 
     const levelNumber = isAssignment ? ASSIGNMENT_LEVEL : Number(levelMatch[1])
     const levelDir = path.join(root, levelEntry.name)
+    const problemEntries = readDir(levelDir)
+    if (!problemEntries) {
+      unreadable.push(levelEntry.name)
+      continue
+    }
     const problems = []
-    for (const problemEntry of fs.readdirSync(levelDir, { withFileTypes: true })) {
+    for (const problemEntry of problemEntries) {
       if (!problemEntry.isDirectory()) continue
       const problemMatch = PROBLEM_RE.exec(problemEntry.name)
       if (!problemMatch) continue
-      const files = listProblemFiles(path.join(levelDir, problemEntry.name))
+      const id = `${levelEntry.name}/${problemEntry.name}`
+      const entries = readDir(path.join(levelDir, problemEntry.name))
+      if (!entries) {
+        unreadable.push(id)
+        continue
+      }
+      const files = listProblemFiles(entries)
       problems.push({
-        id: `${levelEntry.name}/${problemEntry.name}`,
+        id,
         level: levelNumber,
         number: Number(problemMatch[1]),
         title: titleFromFolder(problemMatch[2]),
@@ -95,7 +120,7 @@ function scanProblems(root) {
     levels.push({ level: levelNumber, folder: levelEntry.name, label, name: isAssignment ? label : `Lv${levelNumber} ${label}`, assignment: isAssignment, problems })
   }
   levels.sort((a, b) => a.level - b.level)
-  return { ok: true, root, levels, problemCount }
+  return { ok: true, root, levels, problemCount, unreadable }
 }
 
 module.exports = { scanProblems, kindOf, languageOf }

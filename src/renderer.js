@@ -164,11 +164,20 @@
     }
   }
 
+  // 읽지 못해 목록에서 빠진 폴더를 알린다. 많으면 앞의 3개만 적는다.
+  function showUnreadable(folders) {
+    const notice = document.getElementById('scan-notice')
+    const more = folders.length > 3 ? ` 외 ${folders.length - 3}개` : ''
+    notice.textContent = `읽지 못한 폴더 ${folders.length}개: ${folders.slice(0, 3).join(', ')}${more}. 폴더 권한을 확인한 뒤 앱을 다시 켜세요.`
+    notice.hidden = folders.length === 0
+  }
+
   function showScanError(result) {
     document.getElementById('problem-list').replaceChildren()
-    const message = result.error === 'ROOT_NOT_DIRECTORY'
-      ? '선택한 경로가 폴더가 아닙니다.'
-      : '문제 풀이 폴더를 찾을 수 없습니다. 오른쪽 위 "폴더 선택"으로 지정하세요.'
+    const message = {
+      ROOT_NOT_DIRECTORY: '선택한 경로가 폴더가 아닙니다.',
+      ROOT_UNREADABLE: '문제 풀이 폴더를 읽을 수 없습니다. 폴더 권한을 확인한 뒤 앱을 다시 켜거나, 오른쪽 위 "폴더 선택"으로 다른 폴더를 지정하세요.',
+    }[result.error] || '문제 풀이 폴더를 찾을 수 없습니다. 오른쪽 위 "폴더 선택"으로 지정하세요.'
     const p = document.createElement('p')
     p.className = 'list-empty'
     p.textContent = message
@@ -197,6 +206,7 @@
     // 폴더가 바뀌었을 수 있으므로 이전 선택은 버린다.
     list.select(null)
     showPlaceholder()
+    showUnreadable(scan.unreadable || [])
     if (!scan.ok) {
       showScanError(scan)
       return

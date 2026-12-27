@@ -175,3 +175,47 @@ test('과제 폴더는 Lv 단계 뒤에 한 묶음으로 읽고 이름에는 Lv 
     fs.rmSync(root, { recursive: true, force: true })
   }
 })
+
+// 읽을 수 없는 폴더 흉내: 이름이 name 으로 끝나는 폴더를 읽을 때만 권한 오류를 낸다.
+function blockFolder(t, name) {
+  const real = fs.readdirSync
+  t.mock.method(fs, 'readdirSync', (dir, ...rest) => {
+    if (String(dir).endsWith(name)) throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
+    return real(dir, ...rest)
+  })
+}
+
+for (const [what, blocked, titles] of [
+  ['문제', '02_나', ['가', '다']],
+  ['단계', 'Lv1_모의', ['가', '나']],
+]) {
+  test(`읽을 수 없는 ${what} 폴더가 있어도 나머지 문제는 보여 주고 그 폴더를 알려 준다`, (t) => {
+    const root = makeTempDir()
+    try {
+      put(root, 'Lv0_가짜/01_가/Main.js')
+      put(root, 'Lv0_가짜/02_나/Main.js')
+      put(root, 'Lv1_모의/01_다/Main.js')
+      assert.deepStrictEqual(scanProblems(root).unreadable, [])
+      blockFolder(t, blocked)
+      const result = scanProblems(root)
+      assert.strictEqual(result.ok, true)
+      assert.deepStrictEqual(result.levels.flatMap((l) => l.problems.map((p) => p.title)), titles)
+      assert.strictEqual(result.problemCount, 2)
+      assert.deepStrictEqual(result.unreadable, [what === '문제' ? 'Lv0_가짜/02_나' : 'Lv1_모의'])
+    } finally {
+      t.mock.restoreAll()
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  })
+}
+
+test('문제 폴더 전체를 읽을 수 없으면 오류로 알려 준다', (t) => {
+  const root = makeTempDir()
+  try {
+    blockFolder(t, path.basename(root))
+    assert.deepStrictEqual(scanProblems(root), { ok: false, error: 'ROOT_UNREADABLE', root })
+  } finally {
+    t.mock.restoreAll()
+    fs.rmSync(root, { recursive: true, force: true })
+  }
+})

@@ -59,7 +59,7 @@ function createMobileServer(deps) {
       const progress = progressAll(root)
       const edited = {}
       for (const [id, info] of Object.entries(progress)) edited[id] = info.edited === true
-      return json(res, 200, { ok: true, levels, edited })
+      return json(res, 200, { ok: true, levels, edited, unreadable: scan.unreadable })
     }
     if (url.pathname === '/api/file') {
       const result = solutionFiles.readSolution(root, url.searchParams.get('problemId'), url.searchParams.get('fileName'))

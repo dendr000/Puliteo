@@ -24,6 +24,7 @@ function request(port, pathAndQuery, { method = 'GET', token } = {}) {
       res.on('data', (c) => (body += c))
       res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }))
     })
+    req.setTimeout(5000, () => req.destroy(new Error('서버가 응답하지 않음')))
     req.on('error', reject)
     req.end()
   })
@@ -205,4 +206,23 @@ test('제어: 포트가 이미 쓰이면 오류 메시지를 알려 준다', asy
 test('lanAddresses: 사설 IPv4 만 고른다', () => {
   assert.deepStrictEqual(lanAddresses({ a: [{ family: 'IPv6', internal: false, address: 'fe80::1' }, { family: 'IPv4', internal: false, address: '10.0.0.2' }] }), ['10.0.0.2'])
   assert.deepStrictEqual(lanAddresses(undefined), [])
+})
+
+test('서버: 읽을 수 없는 문제 폴더가 있어도 나머지 목록과 그 폴더를 보낸다', async (t) => {
+  await withServer(async (port, fx) => {
+    fs.mkdirSync(path.join(fx.root, 'Lv0_기초', '02_잠김'))
+    const real = fs.readdirSync
+    t.mock.method(fs, 'readdirSync', (dir, ...rest) => {
+      if (String(dir).endsWith('02_잠김')) throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
+      return real(dir, ...rest)
+    })
+    try {
+      const list = JSON.parse((await request(port, '/api/problems', { token: TOKEN })).body)
+      assert.strictEqual(list.ok, true)
+      assert.deepStrictEqual(list.levels[0].problems.map((p) => p.id), ['Lv0_기초/01_출력'])
+      assert.deepStrictEqual(list.unreadable, ['Lv0_기초/02_잠김'])
+    } finally {
+      t.mock.restoreAll()
+    }
+  })
 })

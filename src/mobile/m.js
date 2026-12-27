@@ -81,6 +81,7 @@
       }
     }
     if (!box.firstChild) status('맞는 문제가 없습니다.')
+    else if (data.unreadable.length > 0) status(`PC에서 읽지 못한 폴더 ${data.unreadable.length}개는 빠져 있습니다.`, true)
     else status('')
   }
 
