@@ -117,10 +117,10 @@
     liveRow.append(liveInput, liveSend, liveEof)
     liveRow.hidden = true
     root.append(bar, inputArea, output, liveRow, casesPanel.element, tablesPanel.element, statementPanel.element)
-    let lastRun = null // 마지막으로 성공한 실행의 { input, stdout } (케이스로 저장용)
+    let lastRun = null // 지금 문제의 마지막 실행이 성공했을 때의 { input, stdout } (케이스로 저장용)
+    let runProblem = null // 실행 중인 풀이의 문제. 실행 중에 다른 문제로 옮길 수 있다
 
     let currentProblemId = null
-    let lastInput = ''
     let activeRunId = null
     let running = false
     let timeoutSec = 10
@@ -186,6 +186,12 @@
       if (event.type === 'done') finish(event.result)
     }
 
+    // 화면의 출력이 바뀌면 이전 실행을 케이스로 저장하지 못하게 한다.
+    function forgetLastRun() {
+      lastRun = null
+      saveCaseButton.disabled = true
+    }
+
     function finish(result) {
       activeRunId = null
       liveRunning = false
@@ -193,12 +199,15 @@
       updateLive()
       setRunning(false)
       const summary = window.runSummary.describeResult(result, timeoutSec)
+      const moved = runProblem.id !== currentProblemId
+      if (moved) summary.text = `앞 문제(${runProblem.title}): ${summary.text}`
       if (result && result.phase === 'prepare') append(summary.text + '\n', 'out-err')
       if (result && result.ok && result.phase === 'run' && result.stdout === '' && result.stderr === '') append('(출력 없음)\n', 'out-note')
       append('\n--- ' + summary.text + ' ---\n', summary.kind === 'ok' ? 'out-note-ok' : 'out-note-fail')
       setStatus(summary.text, summary.kind)
-      if (result && result.ok && result.phase === 'run') {
-        lastRun = { input: lastInput, stdout: result.stdout }
+      // 다른 문제로 옮겼으면 이 출력은 지금 문제의 케이스가 될 수 없다.
+      if (!moved && result && result.ok && result.phase === 'run') {
+        lastRun = { input: result.input, stdout: result.stdout }
         saveCaseButton.disabled = false
       }
     }
@@ -242,15 +251,18 @@
         return
       }
       const settings = await api.getSettings()
+      // 준비하는 사이 다른 문제로 옮겼으면 그만둔다(새 문제의 입력으로 앞 문제를 실행하지 않게).
+      if (currentProblemId !== target.problem.id) return
       timeoutSec = settings.timeoutSec || 10
       const input = inputArea.value
-      lastInput = input
       // 입력 탭이 비어 있으면 콘솔처럼 실행 중에 입력한다. 값이 있으면 그 값을 미리 넣고 입력을 닫는다(끝까지 읽는 프로그램이 멈추지 않도록).
       const live = mode === 'run' && input === ''
       writeSaved(INPUT_KEY_PREFIX + target.problem.id, input)
 
       showTab('output')
       clearOutput()
+      forgetLastRun()
+      runProblem = target.problem
       setRunning(true)
       setStatus(mode === 'compile' ? '컴파일 중...' : '준비 중...', 'busy')
       const started = await api.startRun({ problemId: target.problem.id, fileName: target.file.name, mode, input, interactive: live })
@@ -296,8 +308,7 @@
     function onOpened(problem) {
       if (currentProblemId === problem.id) return
       currentProblemId = problem.id
-      lastRun = null
-      saveCaseButton.disabled = true
+      forgetLastRun()
       casesPanel.onOpened(problem)
       statementPanel.onOpened(problem)
       tabTables.hidden = !(problem.files || []).some((f) => f.language === 'sql')

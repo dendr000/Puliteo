@@ -198,3 +198,21 @@ test('run-service: 입력 없이 실행하는 job 에는 write 가 거절된다'
     f.cleanup()
   }
 })
+
+test('run-service: 실행 중에 보낸 입력을 결과에 담아 케이스로 저장할 수 있게 한다', async () => {
+  const f = makeFixture('Main.js', "const s = require('fs').readFileSync(0, 'utf8'); console.log(s.length)\n")
+  try {
+    const start = (extra) => f.service.start({ root: f.root, problemId: ID, fileName: 'Main.js', mode: 'run', ...extra })
+    const job = start({ interactive: true })
+    assert.ok(await waitFor(() => job.write('가 1\n')), '실행이 시작되면 입력을 받아야 함')
+    job.write('2\n')
+    job.endInput()
+    assert.strictEqual(job.write('늦은 입력\n'), false)
+    const r = await job.done
+    assert.strictEqual(r.input, '가 1\n2\n')
+    assert.strictEqual(r.stdout.trim(), '6')
+    assert.strictEqual((await start({ input: '3\n' }).done).input, '3\n')
+  } finally {
+    f.cleanup()
+  }
+})

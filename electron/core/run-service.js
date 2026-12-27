@@ -30,11 +30,13 @@ function createRunService(deps) {
   //        | { type: 'case-start', index, id } | { type: 'case-done', index, id, result }
   // 반환: { stop(), done: Promise<result> }
   //   일반 result: { ok, phase, error?, message?, exitCode, timedOut, truncated, stopped, durationMs, stdout, stderr, compileOutput, toolVersion }
+  //     한 번 실행이면 input 도 있다: 미리 넣은 입력 + 실행 중에 보낸 입력(케이스로 저장할 때 쓴다)
   //   케이스 result: { ok, phase: 'cases', passed, total, caseResults: [...], compileOutput, toolVersion }
   function start(request, onEvent) {
     let current = null
     let liveProc = null // 실시간 입력을 받는 실행 프로세스(interactive)
     let stoppedEarly = false
+    let sentInput = '' // 실행 중에 프로그램으로 보낸 입력
     const emit = (event) => {
       if (onEvent) onEvent(event)
     }
@@ -115,7 +117,7 @@ function createRunService(deps) {
         if (runStep) {
           emit({ type: 'phase', phase: 'run' })
           last = await exec(runStep, request.input, true)
-          return finalResult('run', last, compileOutput, prepared, !isFailure(last))
+          return { ...finalResult('run', last, compileOutput, prepared, !isFailure(last)), input: (request.input || '') + sentInput }
         }
         return finalResult(prepared.steps[prepared.steps.length - 1].phase, last, compileOutput, prepared, true)
 
@@ -163,7 +165,11 @@ function createRunService(deps) {
         stoppedEarly = true
         if (current) current.stop()
       },
-      write: (text) => (liveProc ? liveProc.write(text) : false),
+      write(text) {
+        if (!liveProc || !liveProc.write(text)) return false
+        sentInput += text
+        return true
+      },
       endInput: () => (liveProc ? liveProc.endInput() : false),
     }
   }

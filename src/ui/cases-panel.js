@@ -89,6 +89,7 @@
 
     let lastError = ''
     let saving = false
+    let runProblem = null // 케이스를 실행 중인 문제. 실행 중에 다른 문제로 옮길 수 있다
     const editedDuringRun = new Set() // 실행 중에 고친 케이스: 돌아온 결과는 고치기 전 것이다
 
     // 칸을 고치면 자동으로 저장한다. 저장한 뒤에도 칸은 다시 채우지 않는다(커서가 튀지 않게).
@@ -263,12 +264,14 @@
         hooks.onStatus('먼저 왼쪽에서 문제를 고르세요', 'fail')
         return null
       }
-      if (!(await leaveForm())) return null
-      const r = await api.saveCase(problemId, { name: '', input: initial ? initial.input : '', expected: initial ? initial.expected : '' })
+      const target = problemId
+      if (!(await leaveForm()) || target !== problemId) return null
+      const r = await api.saveCase(target, { name: '', input: initial ? initial.input : '', expected: initial ? initial.expected : '' })
       if (!r.ok) {
         hooks.onStatus(r.message || '케이스를 추가하지 못했습니다 (' + r.error + ')', 'fail')
         return null
       }
+      if (target !== problemId) return null
       selectedId = r.case.id
       await reload(true)
       return r.case
@@ -291,7 +294,9 @@
 
     function onEvent(event) {
       if (event.runId !== activeRunId) return
+      const moved = runProblem.id !== problemId // 옮겼으면 이 결과를 지금 문제의 목록에 섞지 않는다
       if (event.type === 'case-done') {
+        if (moved) return
         addResult(event.id, event.result)
         renderList()
         if (event.id === selectedId) renderResult()
@@ -307,20 +312,23 @@
         running = false
         runAllButton.disabled = false
         const r = event.result
+        const prefix = moved ? `앞 문제(${runProblem.title}): ` : ''
         if (r.phase === 'cases') {
-          for (const cr of r.caseResults) addResult(cr.id, cr)
-          renderList()
-          renderResult()
-          renderSummary()
+          if (!moved) {
+            for (const cr of r.caseResults) addResult(cr.id, cr)
+            renderList()
+            renderResult()
+            renderSummary()
+          }
           hooks.onStatus(
-            r.stopped ? '중지했습니다' : `케이스 ${r.passed} / ${r.total} 통과`,
+            prefix + (r.stopped ? '중지했습니다' : `케이스 ${r.passed} / ${r.total} 통과`),
             r.stopped ? 'fail' : r.ok ? 'ok' : 'fail',
           )
         } else {
           const text = window.runSummary.describeResult(r, 10).text
           const detail = r.compileOutput ? '\n' + r.compileOutput : ''
-          hooks.onStatus(text, 'fail')
-          if (r.phase === 'compile') hooks.showMessage(text + detail)
+          hooks.onStatus(prefix + text, 'fail')
+          if (r.phase === 'compile') hooks.showMessage(prefix + text + detail)
         }
       }
     }
@@ -344,6 +352,8 @@
         hooks.onStatus(saved.reason, 'fail')
         return
       }
+      if (problemId !== target.problem.id) return // 준비하는 사이 다른 문제로 옮김
+      runProblem = target.problem
       results = new Map()
       editedDuringRun.clear()
       renderList()
