@@ -43,6 +43,7 @@ Puliteo/
       harness/java-harness.js  Java 함수 문제 호출 코드 생성
       runners/         언어별 러너(index.js 목록, java.js, python.js, javascript.js, c-family.js, sql.js, sql-script.cjs, sql-presets/ 기본 데이터 .sql)
     core/sql-preset-store.js  SQL 기본 데이터 수정본·사용자 묶음 저장소
+    core/close-guard.js        창 닫기 순서(저장 기다리기, 묻는 동안 멈추기)
     core/migrate-user-data.js  옛 이름(AcademicRunner) 설정 폴더에서 설정·통과 기록 가져오기
     core/statement-store.js    지문(글·이미지) 저장소(설정 폴더에만 저장)
     core/statement-examples.js 지문 글에서 예시를 찾아 케이스 후보로 바꾸기
@@ -61,6 +62,8 @@ Puliteo/
     ui/problem-filter.js  검색·단계 필터(순수 함수)
     ui/editor-pane.js     편집 영역(탭, 저장 상태, 복사·되돌리기, 충돌 안내)
     ui/monaco-loader.js   Monaco 불러오기
+    ui/leave-guard.js     떠나기 전 저장과 확인(순수 로직)
+    ui/confirm-dialog.js  앱 디자인의 확인 창
     ui/autosaver.js       자동 저장 조율(순수 로직)
     ui/cases-panel.js     케이스 탭(목록·편집·전부 실행·결과)
     ui/run-panel.js       실행 패널(입력·출력 탭, 실행·중지·컴파일, 단축키)
@@ -101,6 +104,7 @@ Puliteo/
     scanner.test.js         스캐너(임시 폴더)
     problem-filter.test.js  검색·필터
     solution-files.test.js  파일 읽기·저장·충돌·되돌리기
+    leave-guard.test.js     저장 못 한 코드가 있을 때 닫기·떠나기
     autosaver.test.js       자동 저장 타이밍
     process-runner.test.js  프로세스 실행(제한·중지·입력)
     run-service-java.test.js  Java 컴파일·실행(실제 javac)

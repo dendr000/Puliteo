@@ -131,3 +131,36 @@ test('reset 은 대기 중인 저장을 취소한다', async () => {
   assert.strictEqual(saves.length, 0)
   assert.strictEqual(saver.state, 'clean')
 })
+
+test('저장 중에 flush 를 부르면 그 사이 고친 내용까지 저장된 뒤에 끝난다', async () => {
+  const releases = []
+  const { saver, saves } = setup(() => new Promise((resolve) => releases.push(resolve)))
+  const tick = () => new Promise((resolve) => setImmediate(resolve))
+  saver.changed()
+  const first = saver.flush()
+  saver.changed() // 첫 저장이 도는 동안 또 고침
+  let finished = false
+  const second = saver.flush().then(() => {
+    finished = true
+  })
+  await tick()
+  assert.strictEqual(finished, false)
+  releases[0](true)
+  await tick()
+  assert.strictEqual(saves.length, 2)
+  assert.strictEqual(finished, false, '두 번째 저장도 기다린다')
+  releases[1](true)
+  await Promise.all([first, second])
+  assert.strictEqual(saver.state, 'clean')
+})
+
+test('저장 중에 flush 를 불렀는데 그 저장이 실패하면 실패 상태로 끝난다', async () => {
+  let release
+  const { saver } = setup(() => new Promise((resolve) => (release = resolve)))
+  saver.changed()
+  const first = saver.flush()
+  const second = saver.flush()
+  release(false)
+  await Promise.all([first, second])
+  assert.strictEqual(saver.state, 'error')
+})

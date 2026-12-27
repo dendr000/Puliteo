@@ -227,3 +227,7 @@
 .preset-message { min-height: 18px; margin: 6px 0 0; font-size: 12px; color: var(--text-muted); white-space: pre-wrap; }
 .preset-message[data-kind="error"] { color: var(--danger); }
 .preset-message[data-kind="ok"] { color: var(--success); }
+
+/* 확인 창(confirm-dialog.js) */
+.confirm-box { width: 440px; }
+.confirm-text { margin: 8px 0 16px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }

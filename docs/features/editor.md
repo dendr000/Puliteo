@@ -67,6 +67,7 @@
 ## 저장이 안전한 이유
 
 - 문제를 옮기거나 폴더를 바꾸거나 창을 닫기 직전에 먼저 저장합니다 (창 닫기는 저장이 끝날 때까지 최대 3초 기다림).
+- 저장에 실패했거나 다른 프로그램과 충돌한 코드가 남아 있으면 창을 닫거나 폴더를 바꾸기 전에 묻습니다. "돌아가기"가 기본이라 Enter 나 Esc 를 눌러도 코드를 잃지 않습니다. 묻는 동안에는 3초가 지나도 닫히지 않습니다.
 - 저장은 임시 파일에 먼저 쓰고 이름을 바꿔 교체합니다. 쓰는 도중 꺼져도 원본이 반쯤 쓰인 채 남지 않습니다.
 - 줄바꿈(CRLF/LF)은 파일에 있던 그대로 유지합니다.
 - 파일은 기존 풀이 파일만 저장합니다. 새 파일을 만들지 않고, 시작 코드(`original`)는 읽기만 합니다.
@@ -92,6 +93,7 @@
 ## 관련 파일
 
 - `electron/core/solution-files.js` 읽기·저장·되돌리기·경로 검사
+- `electron/core/close-guard.js` 창 닫기 순서, `src/ui/leave-guard.js` 떠나기 전 저장과 확인, `src/ui/confirm-dialog.js` 확인 창
 - `src/ui/editor-pane.js` 편집 영역(탭, 상태, 버튼, 충돌 안내), `src/ui/monaco-loader.js` 편집기 불러오기
 - `src/ui/java-classes.js` 내 클래스 필드·메서드 읽기, `src/ui/member-data.js` 점 자동 완성 목록과 종류 짐작, `src/ui/member-completion.js` Monaco 에 등록
 - `src/ui/snippet-data.js` 스니펫 목록(순수 데이터), `src/ui/snippets.js` Monaco 에 등록

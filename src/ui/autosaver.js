@@ -11,6 +11,7 @@
     let timer = null
     let saving = false
     let again = false
+    let running = null // 진행 중인 저장(이어지는 저장까지 포함)
     let state = 'clean'
 
     function setState(next) {
@@ -18,12 +19,17 @@
       if (options.onState) options.onState(next)
     }
 
-    async function run() {
+    function run() {
       timer = null
       if (saving) {
         again = true
-        return
+        return running
       }
+      running = saveOnce()
+      return running
+    }
+
+    async function saveOnce() {
       saving = true
       setState('saving')
       let ok = true
@@ -55,13 +61,14 @@
         if (!saving) setState('dirty')
         else again = true
       },
-      // 기다리지 않고 지금 저장한다(Ctrl+S, 문제 이동 직전).
+      // 0.8초를 기다리지 않고 지금 저장한다(Ctrl+S, 문제 이동 직전). 이미 저장 중이면 그 저장과 이어질 저장이 끝날 때까지 기다린다.
       async flush() {
         if (timer !== null) {
           clearTimer(timer)
           timer = null
         }
-        if (state === 'dirty' || state === 'error' || again) await run()
+        if (saving) await running
+        else if (state === 'dirty' || state === 'error') await run()
       },
       // 대기 중인 저장을 취소하고 깨끗한 상태로 둔다(파일을 새로 불러왔을 때).
       reset() {

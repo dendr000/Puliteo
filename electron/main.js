@@ -2,6 +2,7 @@
 const { app, BrowserWindow, nativeTheme, ipcMain, Menu } = require('electron')
 const path = require('node:path')
 const { registerIpcHandlers } = require('./ipc-handlers')
+const { createCloseGuard } = require('./core/close-guard')
 const { migrateUserData } = require('./core/migrate-user-data')
 
 const APP_ID = 'com.puliteo.app'
@@ -45,25 +46,18 @@ function createWindow() {
   })
   mainWindow.setMenuBarVisibility(false)
   mainWindow.loadFile(path.join(__dirname, '..', 'src', 'index.html'))
-  // 닫기 전에 화면에 "저장하라"고 알리고, 저장이 끝났다는 답을 받은 뒤 닫는다(자동 저장 대기 중인 내용을 잃지 않게).
-  // 답이 없어도 3초 뒤에는 닫는다.
-  let closeApproved = false
-  let closeTimer = null
-  const approveClose = () => {
-    closeApproved = true
-    clearTimeout(closeTimer)
-    if (mainWindow) mainWindow.close()
-  }
-  mainWindow.on('close', (event) => {
-    if (closeApproved) return
-    event.preventDefault()
-    if (closeTimer) return
-    closeTimer = setTimeout(approveClose, 3000)
-    mainWindow.webContents.send('app:before-close')
+  // 닫기 전에 화면이 저장하고, 저장하지 못한 코드가 있으면 사용자에게 묻는다(close-guard.js).
+  const guard = createCloseGuard({
+    ask: () => mainWindow.webContents.send('app:before-close'),
+    close: () => {
+      if (mainWindow) mainWindow.close()
+    },
   })
-  ipcMain.once('app:close-ready', approveClose)
+  mainWindow.on('close', guard.onClose)
+  ipcMain.on('app:close-ready', guard.approve)
+  ipcMain.on('app:close-hold', guard.hold)
   mainWindow.on('closed', () => {
-    clearTimeout(closeTimer)
+    guard.dispose()
     mainWindow = null
   })
 }

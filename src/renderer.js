@@ -49,6 +49,17 @@
   let openedId = null // 지금 편집기에 열려 있는 문제
   const submitFlow = window.createSubmitFlow(api, { editorPane, runPanel })
 
+  const leaveGuard = window.leaveGuard.createLeaveGuard({
+    save: () => editorPane.saveBeforeLeave(),
+    ask: (reason, discardLabel) =>
+      window.confirmDialog.open({
+        title: '저장하지 못한 코드가 있습니다',
+        message: reason + '. 지금 떠나면 저장하지 못한 코드가 사라집니다. 돌아가면 코드를 복사하거나 다시 저장할 수 있습니다.',
+        confirmLabel: discardLabel,
+        cancelLabel: '돌아가기',
+      }),
+  })
+
   // 문제를 연다. 저장하지 못한 변경 때문에 사용자가 이동을 취소하면 목록 선택을 원래대로 돌린다.
   async function showWorkspace(problem, level) {
     workspace.classList.add('has-editor')
@@ -267,7 +278,8 @@
   })
   statusFilter.addEventListener('change', refreshList)
   document.getElementById('root-button').addEventListener('click', async () => {
-    await editorPane.flush() // 폴더가 바뀌기 전에 편집 중인 내용을 원래 폴더에 저장해 둔다.
+    // 폴더가 바뀌기 전에 편집 중인 내용을 원래 폴더에 저장해 둔다.
+    if (!(await leaveGuard.canLeave('저장하지 않고 바꾸기'))) return
     const result = await api.chooseRoot()
     if (result.changed) {
       editorPane.discard()
@@ -276,11 +288,7 @@
   })
 
   api.onBeforeClose(async () => {
-    try {
-      await editorPane.flush()
-    } finally {
-      api.closeReady()
-    }
+    if (await leaveGuard.canLeave('저장하지 않고 닫기', api.closeHold)) api.closeReady()
   })
 
   api.getAppInfo().then((info) => {

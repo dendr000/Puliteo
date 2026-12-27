@@ -382,6 +382,14 @@
       },
       // 지금 열려 있는 파일. 실행 패널이 무엇을 실행할지 알아내는 데 쓴다.
       currentFile: () => (current ? { problem: current.problem, level: current.level, file: current.file } : null),
+      // 떠나기 전 저장: 저장하지 못한 코드가 있으면 ok 가 false 이고 reason 에 이유가 있다.
+      async saveBeforeLeave() {
+        if (!current || !model) return { ok: true }
+        await saver.flush()
+        if (conflict) return { ok: false, reason: '다른 프로그램이 같은 파일을 바꿔서 저장하지 않았습니다' }
+        if (saver.state === 'error') return { ok: false, reason: lastError || '파일에 저장하지 못했습니다' }
+        return { ok: true }
+      },
       // 실행해도 되는 상태인가: 저장하지 못한 변경이나 충돌이 있으면 디스크의 옛 파일을 실행하게 되므로 막는다.
       async prepareRun() {
         if (!current) return { ok: false, reason: '열려 있는 파일이 없습니다' }

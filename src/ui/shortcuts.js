@@ -44,6 +44,6 @@
     )
   }
 
-  window.appActions = { registerActions, runAction, setCapturing, setModal }
+  window.appActions = { registerActions, runAction, setCapturing, setModal, isModal: () => modal }
   window.installShortcuts = installShortcuts
 })()

@@ -1,0 +1,44 @@
+// Copyright (c) dendr000. MIT License.
+// 창을 닫거나 문제 폴더를 바꾸기 전에 저장하고, 저장하지 못한 코드가 있으면 버려도 되는지 묻는다. 화면을 몰라 Node 시험에서도 쓴다.
+(function (root) {
+  // save: async () => ({ ok, reason }), ask: (reason, discardLabel) => Promise<boolean>(버려도 되면 true)
+  function createLeaveGuard({ save, ask }) {
+    let asking = false
+
+    async function trySave() {
+      try {
+        return await save()
+      } catch {
+        return { ok: false, reason: '저장 중에 오류가 났습니다' }
+      }
+    }
+
+    return {
+      get asking() {
+        return asking
+      },
+      // 떠나도 되면 true. onAsk: 묻는 창이 떠 있음을 알린다(다른 쪽에서 먼저 띄운 창이어도 부른다).
+      async canLeave(discardLabel, onAsk) {
+        const result = asking ? null : await trySave()
+        if (asking) {
+          // 이미 묻는 중이면(저장하는 사이 다른 쪽에서 물은 경우 포함) 창을 또 띄우지 않는다.
+          if (onAsk) onAsk()
+          return false
+        }
+        if (result.ok) return true
+        asking = true
+        try {
+          const answer = ask(result.reason, discardLabel)
+          if (onAsk) onAsk()
+          return (await answer) === true
+        } finally {
+          asking = false
+        }
+      },
+    }
+  }
+
+  const api = { createLeaveGuard }
+  if (typeof module !== 'undefined' && module.exports) module.exports = api
+  else root.leaveGuard = api
+})(typeof window !== 'undefined' ? window : globalThis)

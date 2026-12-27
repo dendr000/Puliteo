@@ -47,8 +47,9 @@ contextBridge.exposeInMainWorld('runnerApi', {
     ipcRenderer.on('run:event', listener)
     return () => ipcRenderer.removeListener('run:event', listener)
   },
-  // 창을 닫기 전에 메인 프로세스가 부른다. 저장을 마친 뒤 closeReady() 로 알린다.
+  // 창을 닫기 전에 메인 프로세스가 부른다. 저장을 마쳤으면 closeReady(), 사용자에게 묻는 동안은 closeHold() 로 알린다.
   onBeforeClose: (callback) => ipcRenderer.on('app:before-close', () => callback()),
   closeReady: () => ipcRenderer.send('app:close-ready'),
+  closeHold: () => ipcRenderer.send('app:close-hold'),
   copyText: (text) => ipcRenderer.invoke('clipboard:write', text),
 })
