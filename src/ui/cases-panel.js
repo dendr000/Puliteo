@@ -133,6 +133,12 @@
       if (renamed || outdated) renderList()
     }
 
+    function setRunning(value) {
+      running = value
+      runAllButton.disabled = value
+      hooks.onRunningChange()
+    }
+
     function addResult(id, result) {
       results.set(id, editedDuringRun.has(id) ? { ...result, stale: true } : result)
     }
@@ -309,8 +315,7 @@
       }
       if (event.type === 'done') {
         activeRunId = null
-        running = false
-        runAllButton.disabled = false
+        setRunning(false)
         const r = event.result
         const prefix = moved ? `앞 문제(${runProblem.title}): ` : ''
         if (r.phase === 'cases') {
@@ -359,12 +364,11 @@
       renderList()
       renderResult()
       renderSummary()
-      running = true
-      runAllButton.disabled = true
+      setRunning(true)
+      hooks.onStatus('케이스 실행 중...', 'busy')
       const started = await api.startRun({ problemId: target.problem.id, fileName: target.file.name, mode: 'run', useCases: true })
       if (!started.ok) {
-        running = false
-        runAllButton.disabled = false
+        setRunning(false)
         hooks.onStatus(started.error === 'BUSY' ? '이미 실행 중입니다' : '실행을 시작하지 못했습니다 (' + started.error + ')', 'fail')
         return
       }

@@ -83,6 +83,7 @@
       currentFile: () => hooks.currentFile(),
       prepareRun: () => hooks.prepareRun(),
       onStatus: (text, kind) => setStatus(text, kind),
+      onRunningChange: () => syncButtons(),
       showMessage: (text) => {
         showTab('output')
         clearOutput()
@@ -150,10 +151,16 @@
 
     function setRunning(value) {
       running = value
-      runButton.disabled = value
-      compileButton.disabled = value
-      stopButton.disabled = !value
-      root.classList.toggle('running', value)
+      syncButtons()
+    }
+
+    // 한 번 실행, 케이스 실행, 제출 전 점검 중 하나라도 바뀌면 부른다.
+    function syncButtons() {
+      const { canRun, canStop } = window.runControlsLib.runControls({ running, casesRunning: casesPanel.running, external })
+      runButton.disabled = !canRun
+      compileButton.disabled = !canRun
+      stopButton.disabled = !canStop
+      root.classList.toggle('running', canStop)
     }
 
     function setStatus(text, kind) {
@@ -217,7 +224,7 @@
     let external = false // 제출 전 점검처럼 다른 기능이 실행을 쓰는 중
 
     async function start(mode) {
-      if (running || starting) return
+      if (running || starting || casesPanel.running) return
       if (external) {
         setStatus('제출 전 점검 중에는 실행할 수 없습니다', 'fail')
         return
@@ -381,8 +388,7 @@
       // 다른 기능(제출 전 점검)이 실행을 쓰는 동안 실행 버튼을 막는다.
       setExternalBusy(value) {
         external = value
-        runButton.disabled = value || running
-        compileButton.disabled = value || running
+        syncButtons()
       },
       get running() {
         return running

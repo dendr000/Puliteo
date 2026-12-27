@@ -70,6 +70,7 @@ Puliteo/
     ui/cases-panel.js     케이스 탭(목록·편집·전부 실행·결과)
     ui/run-panel.js       실행 패널(입력·출력 탭, 실행·중지·컴파일, 단축키)
     ui/run-summary.js     실행 결과 한 줄 요약(순수 함수)
+    ui/run-controls.js    실행·중지 버튼을 누를 수 있는지 판단(순수 함수)
     ui/snippet-data.js    단축 입력(스니펫) 목록(순수 데이터)
     ui/snippet-data-more.js  C/C++/SQL 단축 입력 목록
     ui/sql-presets-dialog.js  SQL 기본 데이터 편집 창
@@ -112,6 +113,7 @@ Puliteo/
     run-service-java.test.js  Java 컴파일·실행(실제 javac)
     run-service-script.test.js  Python·JS 실행(실제 실행)
     run-summary.test.js     결과 요약
+    run-controls.test.js    실행·중지 버튼 상태
     code-backup.test.js     덮기 전 코드 백업
     json-file.test.js       JSON 파일 읽기·쓰기·백업
     storage-safety.test.js  깨짐·잠김 때 네 저장소가 자료를 지키는지

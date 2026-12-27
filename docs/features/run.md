@@ -81,7 +81,7 @@
 - `electron/core/run-service.js` 읽기 → 준비 → 컴파일 → 실행 → 임시 폴더 정리
 - `electron/core/tool-locator.js` javac/java/python 위치 찾기
 - `electron/core/runners/` 언어별 러너
-- `src/ui/run-panel.js`, `src/ui/run-summary.js`, `src/styles/run-panel.css` 패널 화면
+- `src/ui/run-panel.js`, `src/ui/run-summary.js`, `src/ui/run-controls.js`(버튼을 누를 수 있는지 판단), `src/styles/run-panel.css` 패널 화면
 
 ## 시험
 
