@@ -2,7 +2,7 @@
 // 저장하지 못한 코드가 있을 때 묻지 않고 닫히지 않는지(화면 쪽 판단과 메인 쪽 닫기 순서)
 const test = require('node:test')
 const assert = require('node:assert')
-const { createLeaveGuard } = require('../src/ui/leave-guard')
+const { createLeaveGuard, saveAll } = require('../src/ui/leave-guard')
 const { createCloseGuard } = require('../electron/core/close-guard')
 
 function leave(saveResult, answer) {
@@ -109,4 +109,21 @@ test('닫기: 화면이 답하지 않으면 시간이 지난 뒤 닫는다', () 
   c.press()
   c.expire()
   assert.deepStrictEqual(c.log, ['ask', 'close'])
+})
+
+test('여러 곳을 저장할 때 하나가 실패해도 나머지를 저장하고, 실패한 이유를 모은다', async () => {
+  const done = []
+  const r = await saveAll([
+    async () => ({ ok: false, reason: '코드 이유' }),
+    async () => {
+      throw new Error('x')
+    },
+    async () => {
+      done.push('지문')
+      return { ok: true }
+    },
+  ])
+  assert.deepStrictEqual(done, ['지문'])
+  assert.deepStrictEqual(r, { ok: false, reason: '코드 이유. 저장 중에 오류가 났습니다' })
+  assert.deepStrictEqual(await saveAll([async () => ({ ok: true })]), { ok: true, reason: '' })
 })

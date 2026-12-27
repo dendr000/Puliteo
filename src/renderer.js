@@ -50,11 +50,11 @@
   const submitFlow = window.createSubmitFlow(api, { editorPane, runPanel })
 
   const leaveGuard = window.leaveGuard.createLeaveGuard({
-    save: () => editorPane.saveBeforeLeave(),
+    save: () => window.leaveGuard.saveAll([() => editorPane.saveBeforeLeave(), () => runPanel.saveBeforeLeave()]),
     ask: (reason, discardLabel) =>
       window.confirmDialog.open({
-        title: '저장하지 못한 코드가 있습니다',
-        message: reason + '. 지금 떠나면 저장하지 못한 코드가 사라집니다. 돌아가면 코드를 복사하거나 다시 저장할 수 있습니다.',
+        title: '저장하지 못한 내용이 있습니다',
+        message: reason + '. 지금 떠나면 저장하지 못한 내용이 사라집니다. 돌아가면 내용을 복사하거나 다시 저장할 수 있습니다.',
         confirmLabel: discardLabel,
         cancelLabel: '돌아가기',
       }),

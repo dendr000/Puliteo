@@ -52,33 +52,28 @@
 
     let problemId = null
     let problemKind = ''
-    let saveTimer = null
+    let lastError = ''
     let loadToken = 0
 
     function say(text, kind) {
       if (hooks.onStatus) hooks.onStatus(text, kind)
     }
 
-    async function flush() {
-      if (!saveTimer) return
-      clearTimeout(saveTimer)
-      saveTimer = null
-      const id = problemId
-      const r = await api.setStatementText(id, textArea.value)
-      if (r && !r.ok) say(r.message || ERROR_TEXT[r.error] || '지문을 저장하지 못했습니다', 'fail')
-    }
-
-    function scheduleSave() {
-      if (!problemId) return
-      clearTimeout(saveTimer)
-      const id = problemId
-      const value = textArea.value
-      saveTimer = setTimeout(async () => {
-        saveTimer = null
-        const r = await api.setStatementText(id, value)
-        if (r && !r.ok) say(r.message || ERROR_TEXT[r.error] || '지문을 저장하지 못했습니다', 'fail')
-      }, SAVE_DELAY_MS)
-    }
+    // 코드 편집기와 같은 자동 저장기를 쓴다. 저장에 실패한 글은 다음 flush 때 다시 저장해 본다.
+    const saver = window.autosaver.createAutosaver({
+      delay: SAVE_DELAY_MS,
+      async save() {
+        if (!problemId) return true
+        lastError = '지문을 저장하지 못했습니다'
+        const r = await api.setStatementText(problemId, textArea.value)
+        if (!r.ok) lastError = r.message || ERROR_TEXT[r.error] || lastError
+        return r.ok
+      },
+      onState(state) {
+        if (state === 'error') say(lastError, 'fail')
+      },
+    })
+    const flush = () => saver.flush()
 
     function renderImage(item) {
       const card = el('figure', 'statement-image')
@@ -191,7 +186,9 @@
       picker.lastChild.append(add, close)
     }
 
-    textArea.addEventListener('input', scheduleSave)
+    textArea.addEventListener('input', () => {
+      if (problemId) saver.changed()
+    })
     examplesButton.addEventListener('click', showExamples)
     textArea.addEventListener('blur', flush)
     fileButton.addEventListener('click', () => fileInput.click())
@@ -214,6 +211,7 @@
         problemKind = problem.kind || ''
         if (problemId === problem.id) return
         await flush()
+        saver.reset()
         problemId = problem.id
         problemKind = problem.kind || ''
         closePicker()
@@ -223,8 +221,11 @@
         images.replaceChildren()
         load(problem.id)
       },
-      getText: () => textArea.value,
-      flush,
+      // 떠나기 전 저장: 저장하지 못한 글이 있으면 ok 가 false 이고 reason 에 이유가 있다.
+      async saveBeforeLeave() {
+        await flush()
+        return saver.state === 'error' ? { ok: false, reason: lastError } : { ok: true }
+      },
     }
   }
 

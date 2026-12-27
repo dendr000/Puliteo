@@ -1,6 +1,20 @@
 // Copyright (c) dendr000. MIT License.
-// 창을 닫거나 문제 폴더를 바꾸기 전에 저장하고, 저장하지 못한 코드가 있으면 버려도 되는지 묻는다. 화면을 몰라 Node 시험에서도 쓴다.
+// 창을 닫거나 문제 폴더를 바꾸기 전에 저장하고, 저장하지 못한 내용이 있으면 버려도 되는지 묻는다. 화면을 몰라 Node 시험에서도 쓴다.
 (function (root) {
+  // savers: [async () => ({ ok, reason })]. 하나가 실패해도 나머지를 모두 저장하고, 실패한 이유를 모아 돌려준다.
+  async function saveAll(savers) {
+    const reasons = []
+    for (const save of savers) {
+      try {
+        const r = await save()
+        if (!r.ok) reasons.push(r.reason.replace(/\.$/, ''))
+      } catch {
+        reasons.push('저장 중에 오류가 났습니다')
+      }
+    }
+    return { ok: reasons.length === 0, reason: reasons.join('. ') }
+  }
+
   // save: async () => ({ ok, reason }), ask: (reason, discardLabel) => Promise<boolean>(버려도 되면 true)
   function createLeaveGuard({ save, ask }) {
     let asking = false
@@ -38,7 +52,7 @@
     }
   }
 
-  const api = { createLeaveGuard }
+  const api = { createLeaveGuard, saveAll }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else root.leaveGuard = api
 })(typeof window !== 'undefined' ? window : globalThis)
