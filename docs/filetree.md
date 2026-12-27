@@ -17,6 +17,7 @@ Puliteo/
     features/settings.md       환경 설정 설명
     features/mobile-access.md  폰 접속 설명
     features/progress.md       진행 현황 설명
+    features/storage-safety.md 저장 파일 보호와 자동 백업 설명
     troubleshooting.md        문제 해결 기록
     filetree.md               이 문서
   electron/
@@ -33,6 +34,7 @@ Puliteo/
       process-runner.js  외부 프로그램 실행(시간 제한·출력 상한·중지)
       run-service.js   임시 폴더에서 컴파일·실행하고 정리
       tool-locator.js  javac/java/python 위치 찾기
+      json-file.js     앱 데이터 JSON 파일 읽기·쓰기·백업(케이스·지문·SQL 묶음·설정 공용)
       case-store.js    시험 케이스 저장(cases.json)
       code-hash.js     코드 정규화와 해시(진행 현황)
       progress-status.js  문제별 진행 정보(시작 코드와 비교)
@@ -89,6 +91,7 @@ Puliteo/
     ui/editor-settings-dialog.js 환경 설정 창
     ui/mobile-section.js  환경 설정 창의 폰 접속 부분
     mobile/               폰 브라우저용 화면(index.html, m.css, m.js)
+    ui/storage-notice.js  저장 파일 문제를 알리는 위쪽 안내 줄
     ui/about-dialog.js    정보 창
     ui/submit-check.js    제출 전 점검 규칙(순수 함수)
     ui/submit-flow.js     제출 전 점검 진행과 결과 창
@@ -103,6 +106,8 @@ Puliteo/
     run-service-java.test.js  Java 컴파일·실행(실제 javac)
     run-service-script.test.js  Python·JS 실행(실제 실행)
     run-summary.test.js     결과 요약
+    json-file.test.js       JSON 파일 읽기·쓰기·백업
+    storage-safety.test.js  깨짐·잠김 때 네 저장소가 자료를 지키는지
     case-store.test.js      케이스 저장
     output-compare.test.js  출력 비교
     run-service-cases.test.js  케이스 전부 실행

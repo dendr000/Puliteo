@@ -1,9 +1,8 @@
 // Copyright (c) dendr000. MIT License.
 // 시험 케이스(입력과 기대 출력)를 앱 데이터 폴더의 cases.json 에 저장한다. 문제 폴더는 건드리지 않는다.
 // 모양: { "Lv0_기초연습/01_A+B": [ { id, name, input, expected } ] }
-const fs = require('node:fs')
-const path = require('node:path')
 const crypto = require('node:crypto')
+const { createJsonFile } = require('./json-file')
 
 const PROBLEM_ID_RE = /^(?:Lv\d+_[^/\\]+|과제)\/\d+_[^/\\]+$/
 const MAX_CASES_PER_PROBLEM = 200
@@ -15,28 +14,11 @@ function fail(error) {
 }
 
 function createCaseStore(dir) {
-  const file = path.join(dir, 'cases.json')
-
-  function readAll() {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
-    } catch {
-      // 파일이 없거나 깨졌으면 빈 상태로 시작한다.
-    }
-    return {}
-  }
-
-  function writeAll(all) {
-    fs.mkdirSync(dir, { recursive: true })
-    const tmp = file + '.tmp'
-    fs.writeFileSync(tmp, JSON.stringify(all, null, 2), 'utf8')
-    fs.renameSync(tmp, file)
-  }
+  const store = createJsonFile(dir, 'cases.json', '시험 케이스')
 
   function list(problemId) {
     if (!PROBLEM_ID_RE.test(String(problemId))) return []
-    const items = readAll()[problemId]
+    const items = store.load().data[problemId]
     return Array.isArray(items) ? items.filter((c) => c && typeof c.id === 'string') : []
   }
 
@@ -50,7 +32,9 @@ function createCaseStore(dir) {
     if (name.length > MAX_NAME_LENGTH) return fail('NAME_TOO_LONG')
     if (inText.length > MAX_TEXT_LENGTH || expected.length > MAX_TEXT_LENGTH) return fail('TEXT_TOO_LONG')
 
-    const all = readAll()
+    const loaded = store.load()
+    if (loaded.state === 'unreadable') return store.readFailed()
+    const all = loaded.data
     const items = Array.isArray(all[problemId]) ? all[problemId] : []
     let saved
     if (typeof input.id === 'string') {
@@ -64,23 +48,24 @@ function createCaseStore(dir) {
       items.push(saved)
     }
     all[problemId] = items
-    writeAll(all)
-    return { ok: true, case: saved }
+    const r = store.save(loaded, all)
+    return r.ok ? { ok: true, case: saved } : r
   }
 
   function remove(problemId, id) {
     if (!PROBLEM_ID_RE.test(String(problemId))) return fail('BAD_PROBLEM_ID')
-    const all = readAll()
+    const loaded = store.load()
+    if (loaded.state === 'unreadable') return store.readFailed()
+    const all = loaded.data
     const items = Array.isArray(all[problemId]) ? all[problemId] : []
     const next = items.filter((c) => c.id !== id)
     if (next.length === items.length) return fail('NOT_FOUND')
     if (next.length === 0) delete all[problemId]
     else all[problemId] = next
-    writeAll(all)
-    return { ok: true }
+    return store.save(loaded, all)
   }
 
-  return { list, save, remove, file }
+  return { list, save, remove, file: store.file, notice: store.notice, startupBackup: store.startupBackup }
 }
 
 module.exports = { createCaseStore, MAX_CASES_PER_PROBLEM, MAX_TEXT_LENGTH }

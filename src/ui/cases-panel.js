@@ -76,6 +76,7 @@
     let results = new Map() // 케이스 id -> 결과
     let activeRunId = null
     let running = false
+    let notice = '' // 케이스 파일을 못 읽었을 때의 안내
     let unsubscribe = null
 
     function setFormStatus(text) {
@@ -85,7 +86,7 @@
     function renderList() {
       listEl.replaceChildren()
       if (cases.length === 0) {
-        listEl.appendChild(el('li', 'cases-empty', problemId ? '저장된 케이스가 없습니다. "케이스 추가" 또는 실행 뒤 "케이스로 저장" 을 누르세요.' : '문제를 먼저 고르세요.'))
+        listEl.appendChild(el('li', 'cases-empty', notice || (problemId ? '저장된 케이스가 없습니다. "케이스 추가" 또는 실행 뒤 "케이스로 저장" 을 누르세요.' : '문제를 먼저 고르세요.')))
         return
       }
       for (const c of cases) {
@@ -162,6 +163,8 @@
 
     async function reload(keepSelection) {
       cases = problemId ? await api.listCases(problemId) : []
+      // 비어 보이는 것이 정말 없는 것인지, 파일에 문제가 있는 것인지 구분해 보여 준다.
+      notice = cases.length === 0 ? (await api.getStorageNotices()).find((t) => t.startsWith('시험 케이스 파일')) || '' : ''
       if (!keepSelection || !cases.some((c) => c.id === selectedId)) selectedId = cases.length > 0 ? cases[0].id : null
       fillForm(cases.find((c) => c.id === selectedId) || null)
       renderList()
@@ -174,7 +177,7 @@
       if (selectedId) item.id = selectedId
       const r = await api.saveCase(problemId, item)
       if (!r.ok) {
-        setFormStatus('저장 실패 (' + r.error + ')')
+        setFormStatus(r.message || '저장 실패 (' + r.error + ')')
         return
       }
       selectedId = r.case.id
@@ -190,7 +193,7 @@
       }
       const r = await api.saveCase(problemId, { name: '', input: initial ? initial.input : '', expected: initial ? initial.expected : '' })
       if (!r.ok) {
-        hooks.onStatus('케이스를 추가하지 못했습니다 (' + r.error + ')', 'fail')
+        hooks.onStatus(r.message || '케이스를 추가하지 못했습니다 (' + r.error + ')', 'fail')
         return null
       }
       selectedId = r.case.id
@@ -201,7 +204,11 @@
     async function removeCurrent() {
       if (!problemId || !selectedId) return
       if (!window.confirm('이 케이스를 삭제할까요?')) return
-      await api.removeCase(problemId, selectedId)
+      const r = await api.removeCase(problemId, selectedId)
+      if (!r.ok) {
+        setFormStatus(r.message || '삭제 실패 (' + r.error + ')')
+        return
+      }
       results.delete(selectedId)
       selectedId = null
       await reload(false)

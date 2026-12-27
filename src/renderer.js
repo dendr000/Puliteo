@@ -30,6 +30,7 @@
   }
 
   let scan = null
+  const storageNotice = window.createStorageNotice(api, document.getElementById('storage-notice'))
 
   // 실행 패널은 편집기 아래에 붙는다. 편집기가 "저장 상태가 괜찮은지"와 "무슨 파일이 열렸는지"를 알려 준다.
   let editorPane = null
@@ -55,6 +56,7 @@
     if (moved) {
       openedId = problem.id
       writeSaved(LAST_PROBLEM_KEY, problem.id)
+      storageNotice.refresh()
     } else {
       list.select(openedId)
       refreshList()
@@ -179,6 +181,7 @@
   }
 
   async function load() {
+    storageNotice.refresh()
     const settings = await api.getSettings()
     statusRoot.textContent = '문제 폴더: ' + settings.root
     scan = await api.scanProblems()
@@ -269,7 +272,7 @@
     if (result.changed) {
       editorPane.discard()
       await load()
-    }
+    } else if (result.message) storageNotice.show([result.message])
   })
 
   api.onBeforeClose(async () => {

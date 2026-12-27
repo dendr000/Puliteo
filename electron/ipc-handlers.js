@@ -40,7 +40,13 @@ function registerIpcHandlers(getWindow, appId) {
 
   ipcMain.handle('settings:get', () => settings.get())
   // 실행 시간 제한(초). 범위 검사는 settings.set 이 한다(1~120, 벗어나면 이전 값 유지).
-  ipcMain.handle('settings:setTimeout', (_e, sec) => settings.set({ timeoutSec: sec }))
+  ipcMain.handle('settings:setTimeout', (_e, sec) => {
+    try {
+      return { ok: true, settings: settings.set({ timeoutSec: sec }) }
+    } catch (e) {
+      return { ok: false, message: e.message }
+    }
+  })
 
   ipcMain.handle('problems:scan', () => scanProblems(settings.get().root))
   // 진행 현황: 풀이 파일이 시작 코드에서 바뀌었는지와 코드 해시(읽기만 한다)
@@ -68,6 +74,9 @@ function registerIpcHandlers(getWindow, appId) {
     if (!read.ok) return { ok: false, error: '풀이 파일을 읽지 못했습니다 (' + read.error + ')' }
     return inspectTables(read.content, typeof input === 'string' ? input.slice(0, 200000) : '', sqlPresets.forRun())
   })
+  // 저장 파일 보호: 켤 때 오늘 백업을 만들고, 못 읽거나 깨진 파일이 있으면 화면에 알린다.
+  for (const store of [caseStore, statementStore, sqlPresets]) store.startupBackup()
+  ipcMain.handle('storage:notices', () => [settings, caseStore, statementStore, sqlPresets].map((s) => s.notice()).filter(Boolean))
   const runService = createRunService({ runners, tools: { ...tools, sqlPresets: () => sqlPresets.forRun() } })
   let activeRun = null
   let runCounter = 0
@@ -171,7 +180,11 @@ function registerIpcHandlers(getWindow, appId) {
       properties: ['openDirectory'],
     })
     if (result.canceled || result.filePaths.length === 0) return { changed: false, settings: settings.get() }
-    return { changed: true, settings: settings.set({ root: result.filePaths[0] }) }
+    try {
+      return { changed: true, settings: settings.set({ root: result.filePaths[0] }) }
+    } catch (e) {
+      return { changed: false, settings: settings.get(), message: e.message }
+    }
   })
 }
 

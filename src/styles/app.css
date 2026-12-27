@@ -111,3 +111,16 @@ body {
 @media (max-width: 1100px) {
   .status-tools { display: none; }
 }
+
+/* 저장 파일에 문제가 있을 때 위쪽에 뜨는 안내 줄 */
+.storage-notice {
+  flex: none;
+  padding: 8px 16px;
+  background: var(--surface);
+  color: var(--danger);
+  border-bottom: 1px solid var(--danger);
+  word-break: keep-all;
+}
+.storage-notice[hidden] { display: none; }
+.storage-notice p { margin: 0; }
+.storage-notice p + p { margin-top: 4px; }

@@ -6,6 +6,8 @@ contextBridge.exposeInMainWorld('runnerApi', {
   getAppInfo: () => ipcRenderer.invoke('app:info'),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setTimeoutSec: (sec) => ipcRenderer.invoke('settings:setTimeout', sec),
+  // 저장 파일에 문제가 있으면 알릴 문구 목록(없으면 빈 배열)
+  getStorageNotices: () => ipcRenderer.invoke('storage:notices'),
   getMobileStatus: () => ipcRenderer.invoke('mobile:status'),
   setMobileEnabled: (on) => ipcRenderer.invoke('mobile:setEnabled', on === true),
   regenerateMobileToken: () => ipcRenderer.invoke('mobile:regenerate'),

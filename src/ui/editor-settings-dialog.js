@@ -89,9 +89,15 @@
       api.getSettings().then((s) => {
         limit.value = String(s.timeoutSec)
       })
-      limit.addEventListener('input', () => {
+      const limitError = el('p', 'dialog-sub')
+      limitError.setAttribute('role', 'alert')
+      limitError.hidden = true
+      limit.addEventListener('input', async () => {
         const n = Number(limit.value)
-        if (Number.isInteger(n) && n >= 1 && n <= 120) api.setTimeoutSec(n)
+        if (!Number.isInteger(n) || n < 1 || n > 120) return
+        const r = await api.setTimeoutSec(n)
+        limitError.hidden = r.ok
+        limitError.textContent = r.ok ? '' : r.message
       })
       limit.addEventListener('blur', async () => {
         limit.value = String((await api.getSettings()).timeoutSec)
@@ -99,7 +105,7 @@
 
       const list = el('div', 'settings-list')
       list.append(row('글자 크기 (' + lib.FONT_MIN + '~' + lib.FONT_MAX + ')', font), row('탭 칸 수', tab), row('긴 줄 바꿈', wrapBox), row('미니맵', mini), row('매개변수 이름 힌트', hintsBox), row('실행 시간 제한 (1~120초)', limit))
-      box.appendChild(list)
+      box.append(list, limitError)
       box.appendChild(window.createMobileSection(api).element)
 
       // 다른 곳(Ctrl + 휠, 단축키)에서 바뀐 값도 창에 반영한다.

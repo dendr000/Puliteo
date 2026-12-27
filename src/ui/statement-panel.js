@@ -3,6 +3,7 @@
 // 내용은 앱 설정 폴더에만 저장된다(문제 폴더와 저장소에는 쓰지 않는다). 글자는 textContent 로만 넣는다.
 (function () {
   const SAVE_DELAY_MS = 500
+  const PLACEHOLDER = '문제 지문을 붙여 넣으세요. 이 PC 의 앱 설정 폴더에만 저장됩니다.'
   const ERROR_TEXT = {
     TEXT_TOO_LONG: '지문 글이 너무 깁니다(200KB 까지)',
     IMAGE_TOO_LARGE: '이미지가 너무 큽니다(8MB 까지)',
@@ -43,7 +44,7 @@
     const body = el('div', 'statement-body')
     const textArea = el('textarea', 'statement-text')
     textArea.spellcheck = false
-    textArea.placeholder = '문제 지문을 붙여 넣으세요. 이 PC 의 앱 설정 폴더에만 저장됩니다.'
+    textArea.placeholder = PLACEHOLDER
     textArea.setAttribute('aria-label', '문제 지문')
     const images = el('div', 'statement-images')
     body.append(textArea, images)
@@ -64,7 +65,7 @@
       saveTimer = null
       const id = problemId
       const r = await api.setStatementText(id, textArea.value)
-      if (r && !r.ok) say(ERROR_TEXT[r.error] || '지문을 저장하지 못했습니다', 'fail')
+      if (r && !r.ok) say(r.message || ERROR_TEXT[r.error] || '지문을 저장하지 못했습니다', 'fail')
     }
 
     function scheduleSave() {
@@ -75,7 +76,7 @@
       saveTimer = setTimeout(async () => {
         saveTimer = null
         const r = await api.setStatementText(id, value)
-        if (r && !r.ok) say(ERROR_TEXT[r.error] || '지문을 저장하지 못했습니다', 'fail')
+        if (r && !r.ok) say(r.message || ERROR_TEXT[r.error] || '지문을 저장하지 못했습니다', 'fail')
       }, SAVE_DELAY_MS)
     }
 
@@ -88,7 +89,9 @@
       remove.addEventListener('click', async () => {
         const id = problemId
         const r = await api.removeStatementImage(id, item.id)
-        if (id === problemId && r && r.ok) card.remove()
+        if (id !== problemId || !r) return
+        if (r.ok) card.remove()
+        else say(r.message || '이미지를 지우지 못했습니다', 'fail')
       })
       card.append(img, remove)
       images.appendChild(card)
@@ -105,13 +108,20 @@
       const r = await api.addStatementImage(id, bytes)
       if (id !== problemId) return
       if (r && r.ok) renderImage(r.image)
-      else say(ERROR_TEXT[r && r.error] || '이미지를 붙이지 못했습니다', 'fail')
+      else say((r && r.message) || ERROR_TEXT[r && r.error] || '이미지를 붙이지 못했습니다', 'fail')
     }
 
     async function load(id) {
       const token = ++loadToken
       const data = await api.getStatement(id)
       if (token !== loadToken || id !== problemId) return
+      if (data.error) {
+        // 못 읽은 지문 위에 새로 쓰지 않게 잠그고, 문제를 다시 열면 다시 읽게 한다.
+        problemId = null
+        textArea.placeholder = '지문 파일을 읽지 못했습니다. 잠시 뒤 이 문제를 다시 여세요.'
+        return
+      }
+      textArea.readOnly = false
       textArea.value = data.text
       images.replaceChildren()
       for (const item of data.images) renderImage(item)
@@ -166,7 +176,7 @@
           const s = await api.saveCase(id, { name: row.candidate.name, input: row.candidate.input, expected: row.candidate.expected })
           if (s && s.ok) saved++
           else {
-            say('케이스를 저장하지 못했습니다(' + ((s && s.error) || '알 수 없음') + ')', 'fail')
+            say((s && s.message) || '케이스를 저장하지 못했습니다(' + ((s && s.error) || '알 수 없음') + ')', 'fail')
             break
           }
         }
@@ -208,6 +218,8 @@
         problemKind = problem.kind || ''
         closePicker()
         textArea.value = ''
+        textArea.placeholder = PLACEHOLDER
+        textArea.readOnly = true // 읽기가 끝나야 쓸 수 있다
         images.replaceChildren()
         load(problem.id)
       },

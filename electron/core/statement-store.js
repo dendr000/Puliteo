@@ -4,6 +4,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
+const { createJsonFile } = require('./json-file')
 
 const PROBLEM_ID_RE = /^(?:Lv\d+_[^/\\]+|과제)\/\d+_[^/\\]+$/
 const IMAGE_ID_RE = /^[0-9a-f-]{36}$/
@@ -26,25 +27,9 @@ function detectExt(bytes) {
 }
 
 function createStatementStore(dir) {
-  const file = path.join(dir, 'statements.json')
   const imageDir = path.join(dir, 'statement-images')
 
-  function readAll() {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
-    } catch {
-      // 파일이 없거나 깨졌으면 빈 상태로 시작한다.
-    }
-    return {}
-  }
-
-  function writeAll(all) {
-    fs.mkdirSync(dir, { recursive: true })
-    const tmp = file + '.tmp'
-    fs.writeFileSync(tmp, JSON.stringify(all, null, 2), 'utf8')
-    fs.renameSync(tmp, file)
-  }
+  const store = createJsonFile(dir, 'statements.json', '지문')
 
   const entryOf = (all, problemId) => {
     const e = all[problemId]
@@ -53,15 +38,19 @@ function createStatementStore(dir) {
   }
 
   // 글과 내용이 하나도 없으면 항목 자체를 지운다.
-  function commit(all, problemId, entry) {
+  function commit(loaded, problemId, entry) {
+    const all = loaded.data
     if (!entry.text && entry.images.length === 0) delete all[problemId]
     else all[problemId] = entry
-    writeAll(all)
+    return store.save(loaded, all)
   }
 
   function get(problemId) {
     if (!PROBLEM_ID_RE.test(String(problemId))) return { text: '', images: [] }
-    const e = entryOf(readAll(), problemId)
+    const loaded = store.load()
+    // 못 읽은 것을 빈 지문으로 보여 주면 그 위에 새로 쓰게 되므로 구분해서 알린다.
+    if (loaded.state === 'unreadable') return { text: '', images: [], ...store.readFailed() }
+    const e = entryOf(loaded.data, problemId)
     return { text: e.text, images: e.images.map((i) => ({ id: i.id })) }
   }
 
@@ -69,11 +58,11 @@ function createStatementStore(dir) {
     if (!PROBLEM_ID_RE.test(String(problemId))) return fail('BAD_PROBLEM_ID')
     if (typeof text !== 'string') return fail('BAD_ARGUMENT')
     if (text.length > MAX_TEXT_LENGTH) return fail('TEXT_TOO_LONG')
-    const all = readAll()
-    const entry = entryOf(all, problemId)
+    const loaded = store.load()
+    if (loaded.state === 'unreadable') return store.readFailed()
+    const entry = entryOf(loaded.data, problemId)
     entry.text = text
-    commit(all, problemId, entry)
-    return { ok: true }
+    return commit(loaded, problemId, entry)
   }
 
   // bytes: Buffer. 형식은 첫 바이트로 확인한다.
@@ -83,20 +72,24 @@ function createStatementStore(dir) {
     if (bytes.length > MAX_IMAGE_BYTES) return fail('IMAGE_TOO_LARGE')
     const ext = detectExt(bytes)
     if (!ext) return fail('BAD_IMAGE_TYPE')
-    const all = readAll()
-    const entry = entryOf(all, problemId)
+    const loaded = store.load()
+    if (loaded.state === 'unreadable') return store.readFailed()
+    const entry = entryOf(loaded.data, problemId)
     if (entry.images.length >= MAX_IMAGES) return fail('TOO_MANY_IMAGES')
     const id = crypto.randomUUID()
+    const imageFile = path.join(imageDir, id + '.' + ext)
     fs.mkdirSync(imageDir, { recursive: true })
-    fs.writeFileSync(path.join(imageDir, id + '.' + ext), bytes)
+    fs.writeFileSync(imageFile, bytes)
     entry.images.push({ id, ext })
-    commit(all, problemId, entry)
-    return { ok: true, image: { id } }
+    const r = commit(loaded, problemId, entry)
+    if (r.ok) return { ok: true, image: { id } }
+    fs.rmSync(imageFile, { force: true }) // 목록에 못 올린 이미지는 남기지 않는다.
+    return r
   }
 
   function readImage(problemId, id) {
     if (!PROBLEM_ID_RE.test(String(problemId))) return fail('BAD_PROBLEM_ID')
-    const entry = entryOf(readAll(), problemId)
+    const entry = entryOf(store.load().data, problemId)
     const image = entry.images.find((i) => i.id === id)
     if (!image) return fail('NOT_FOUND')
     try {
@@ -109,21 +102,24 @@ function createStatementStore(dir) {
 
   function removeImage(problemId, id) {
     if (!PROBLEM_ID_RE.test(String(problemId))) return fail('BAD_PROBLEM_ID')
-    const all = readAll()
-    const entry = entryOf(all, problemId)
+    const loaded = store.load()
+    if (loaded.state === 'unreadable') return store.readFailed()
+    const entry = entryOf(loaded.data, problemId)
     const image = entry.images.find((i) => i.id === id)
     if (!image) return fail('NOT_FOUND')
     entry.images = entry.images.filter((i) => i.id !== id)
+    // 목록에서 먼저 뺀다. 목록 저장에 실패하면 이미지 파일을 그대로 둔다.
+    const r = commit(loaded, problemId, entry)
+    if (!r.ok) return r
     try {
       fs.rmSync(path.join(imageDir, image.id + '.' + image.ext), { force: true })
     } catch {
-      // 파일이 이미 없어도 목록에서는 뺀다.
+      // 파일을 못 지워도 목록에서는 이미 빠졌다.
     }
-    commit(all, problemId, entry)
     return { ok: true }
   }
 
-  return { get, setText, addImage, readImage, removeImage }
+  return { get, setText, addImage, readImage, removeImage, notice: store.notice, startupBackup: store.startupBackup }
 }
 
 module.exports = { createStatementStore, detectExt, MAX_TEXT_LENGTH, MAX_IMAGES, MAX_IMAGE_BYTES }

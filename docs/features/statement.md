@@ -45,6 +45,8 @@
 | `statements.json` | 문제별 지문 글과 이미지 목록 |
 | `statement-images\` | 이미지 파일(이름은 임의의 id) |
 
+`statements.json` 은 자동으로 백업하고, 못 읽으면 지문 칸을 잠급니다([저장 파일 보호](storage-safety.md)). 이미지 파일은 백업하지 않습니다.
+
 ## 용어 설명
 
 | 용어 | 뜻 |

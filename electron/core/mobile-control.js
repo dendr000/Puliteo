@@ -47,11 +47,22 @@ function createMobileControl(deps) {
 
   async function startNow() {
     error = ''
-    ensureToken()
     try {
+      ensureToken()
       activePort = await server.start(settings.get().mobilePort)
     } catch (e) {
       error = e && e.code === 'EADDRINUSE' ? '포트 ' + settings.get().mobilePort + ' 를 다른 프로그램이 쓰고 있습니다' : '서버를 켜지 못했습니다 (' + ((e && e.code) || (e && e.message) || '알 수 없음') + ')'
+    }
+  }
+
+  // 설정을 저장한다. 실패하면 화면에 보일 error 를 채우고 false.
+  function trySet(patch) {
+    try {
+      settings.set(patch)
+      return true
+    } catch (e) {
+      error = e.message
+      return false
     }
   }
 
@@ -63,7 +74,7 @@ function createMobileControl(deps) {
       return status()
     },
     async setEnabled(on) {
-      settings.set({ mobileEnabled: on === true })
+      if (!trySet({ mobileEnabled: on === true })) return status()
       if (on === true) await startNow()
       else {
         error = ''
@@ -73,7 +84,8 @@ function createMobileControl(deps) {
     },
     // 토큰을 새로 만든다. 이전 토큰은 바로 못 쓰게 된다.
     regenerate() {
-      settings.set({ mobileToken: generateToken() })
+      error = ''
+      trySet({ mobileToken: generateToken() })
       return status()
     },
     stop: () => server.stop(),

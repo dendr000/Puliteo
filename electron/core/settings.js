@@ -1,8 +1,9 @@
 // Copyright (c) dendr000. MIT License.
 // 앱 설정(문제 루트 폴더 등)을 사용자 데이터 폴더의 settings.json 에 저장한다.
-// 저장은 임시 파일에 쓴 뒤 이름을 바꾸는 방식이라 도중에 꺼져도 파일이 깨지지 않는다.
+// 파일 읽기·쓰기와 깨진 파일 처리는 json-file.js 가 맡는다.
 const fs = require('node:fs')
 const path = require('node:path')
+const { createJsonFile } = require('./json-file')
 
 const DEFAULTS = {
   // 문제 풀이를 모아 둔 폴더. 설정 화면에서 바꿀 수 있다.
@@ -36,20 +37,11 @@ const validPort = (v) => Number.isInteger(v) && v >= 1024 && v <= 65535
 const validToken = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{16,200}$/.test(v)
 
 function createSettingsStore(dir) {
-  const file = path.join(dir, 'settings.json')
-
-  function read() {
-    try {
-      const parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed
-    } catch {
-      // 파일이 없거나 깨졌으면 기본값으로 시작한다.
-    }
-    return {}
-  }
+  // 설정은 백업하지 않는다: 폰 접속 토큰이 들어 있어, 새로 만들어 버린 옛 토큰이 백업에서 되살아나면 안 된다.
+  const store = createJsonFile(dir, 'settings.json', '설정', { backup: false })
 
   function get() {
-    const merged = { ...DEFAULTS, root: defaultRoot(), ...read() }
+    const merged = { ...DEFAULTS, root: defaultRoot(), ...store.load().data }
     if (!validTimeout(merged.timeoutSec)) merged.timeoutSec = DEFAULTS.timeoutSec // 깨진 값은 기본값으로
     if (typeof merged.mobileEnabled !== 'boolean') merged.mobileEnabled = DEFAULTS.mobileEnabled
     if (!validPort(merged.mobilePort)) merged.mobilePort = DEFAULTS.mobilePort
@@ -57,21 +49,21 @@ function createSettingsStore(dir) {
     return merged
   }
 
+  // 저장하지 못하면 code 가 붙은 오류를 던진다(바뀐 줄 알고 지나가지 않게).
   function set(patch) {
-    const next = { ...read() }
+    const loaded = store.load()
+    const next = { ...loaded.data }
     if (typeof patch.root === 'string' && patch.root.trim() !== '') next.root = patch.root
     if (validTimeout(patch.timeoutSec)) next.timeoutSec = patch.timeoutSec
     if (typeof patch.mobileEnabled === 'boolean') next.mobileEnabled = patch.mobileEnabled
     if (validPort(patch.mobilePort)) next.mobilePort = patch.mobilePort
     if (validToken(patch.mobileToken)) next.mobileToken = patch.mobileToken
-    fs.mkdirSync(dir, { recursive: true })
-    const tmp = file + '.tmp'
-    fs.writeFileSync(tmp, JSON.stringify(next, null, 2), 'utf8')
-    fs.renameSync(tmp, file)
+    const r = store.save(loaded, next)
+    if (!r.ok) throw Object.assign(new Error(r.message), { code: r.error })
     return get()
   }
 
-  return { get, set, file }
+  return { get, set, file: store.file, notice: store.notice }
 }
 
 module.exports = { createSettingsStore, DEFAULTS, defaultRoot }
