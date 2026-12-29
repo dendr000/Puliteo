@@ -162,14 +162,28 @@
         say('저장했습니다. 다음 실행부터 적용됩니다.', 'ok')
       })
       resetButton.addEventListener('click', async () => {
-        if (!window.confirm('이 묶음을 처음 상태로 되돌립니다. 고친 내용은 사라집니다. 계속할까요?')) return
+        const agreed = await window.confirmDialog.open({
+          title: '처음 상태로 되돌릴까요?',
+          message: `"${currentId}" 묶음에서 고친 내용이 사라지고 되돌릴 수 없습니다.`,
+          confirmLabel: '되돌리기',
+          cancelLabel: '취소',
+          enterConfirms: true,
+        })
+        if (!agreed) return
         const r = await api.resetSqlPreset(currentId)
         if (!r.ok) return say(r.message || '되돌리지 못했습니다.', 'error')
         await reload(currentId)
         say('처음 상태로 되돌렸습니다.', 'ok')
       })
       removeButton.addEventListener('click', async () => {
-        if (!window.confirm('"' + currentId + '" 묶음을 삭제합니다. 계속할까요?')) return
+        const agreed = await window.confirmDialog.open({
+          title: '이 묶음을 삭제할까요?',
+          message: `"${currentId}" 묶음의 표와 데이터가 지워지고 되돌릴 수 없습니다.`,
+          confirmLabel: '삭제',
+          cancelLabel: '취소',
+          enterConfirms: true,
+        })
+        if (!agreed) return
         const r = await api.removeSqlPreset(currentId)
         if (!r.ok) return say(r.message || '삭제하지 못했습니다.', 'error')
         await reload()

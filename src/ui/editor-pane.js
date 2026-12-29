@@ -337,6 +337,13 @@
       }
     }
 
+    // 저장을 시도한 뒤에도 저장하지 못한 코드가 있으면 그 이유, 없으면 ''.
+    function unsavedReason() {
+      if (conflict) return '다른 프로그램이 같은 파일을 바꿔서 저장하지 않았습니다'
+      if (saver.state === 'error') return lastError || '파일에 저장하지 못했습니다'
+      return ''
+    }
+
     async function openFile(problem, level, file) {
       try {
         localStorage.setItem(LANGUAGE_KEY, file.language)
@@ -347,8 +354,11 @@
       if (current && model) {
         await saver.flush()
         if (serial !== openSerial) return false
-        if (saver.state === 'error' || conflict) {
-          if (!window.confirm('저장하지 못한 변경이 있습니다. 버리고 이동할까요?')) return false
+        const reason = unsavedReason()
+        if (reason) {
+          if (window.confirmDialog.isOpen()) return false
+          const agreed = await window.confirmDialog.askDiscard(reason, '저장하지 않고 옮기기')
+          if (!agreed || serial !== openSerial) return false
         }
       }
       container.replaceChildren(root)
@@ -414,9 +424,8 @@
       async saveBeforeLeave() {
         if (!current || !model) return { ok: true }
         await saver.flush()
-        if (conflict) return { ok: false, reason: '다른 프로그램이 같은 파일을 바꿔서 저장하지 않았습니다' }
-        if (saver.state === 'error') return { ok: false, reason: lastError || '파일에 저장하지 못했습니다' }
-        return { ok: true }
+        const reason = unsavedReason()
+        return reason ? { ok: false, reason } : { ok: true }
       },
       // 실행해도 되는 상태인가: 저장하지 못한 변경이나 충돌이 있으면 디스크의 옛 파일을 실행하게 되므로 막는다.
       async prepareRun() {

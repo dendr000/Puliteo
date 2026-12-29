@@ -1,5 +1,6 @@
 // Copyright (c) dendr000. MIT License.
-// 앱 디자인의 확인 창. 안전한 쪽(취소) 버튼에 포커스를 두어 Enter 나 Esc 로는 아무것도 잃지 않는다.
+// 앱 디자인의 확인 창. 보통은 안전한 쪽(취소) 버튼에 포커스를 두어 Enter 나 Esc 로는 아무것도 잃지 않는다.
+// 사용자가 직접 고른 삭제·되돌리기는 enterConfirms 로 Enter 한 번에 확인되게 한다(Esc 는 늘 취소).
 (function () {
   let openCount = 0
 
@@ -16,7 +17,7 @@
     return node
   }
 
-  // options: { title, message, confirmLabel, cancelLabel }. 확인을 누르면 true, 취소·Esc·바깥 누르기는 false.
+  // options: { title, message, confirmLabel, cancelLabel, enterConfirms }. 확인을 누르면 true, 취소·Esc·바깥 누르기는 false.
   function open(options) {
     return new Promise((resolve) => {
       openCount++
@@ -28,8 +29,8 @@
       box.setAttribute('aria-modal', 'true')
       box.setAttribute('aria-label', options.title)
       const bar = el('div', 'dialog-bar')
-      const confirmButton = button('text-button', options.confirmLabel)
-      const cancelButton = button('text-button primary', options.cancelLabel)
+      const confirmButton = button('text-button' + (options.enterConfirms ? ' primary' : ''), options.confirmLabel)
+      const cancelButton = button('text-button' + (options.enterConfirms ? '' : ' primary'), options.cancelLabel)
       bar.append(el('span', 'spacer'), confirmButton, cancelButton)
       box.append(el('h2', 'dialog-title', options.title), el('p', 'confirm-text', options.message), bar)
       overlay.appendChild(box)
@@ -50,6 +51,8 @@
         if (e.key === 'Escape') {
           e.preventDefault()
           finish(false)
+        } else if (e.key === 'Enter' && e.repeat) {
+          e.preventDefault() // 창을 띄운 Enter 를 계속 누르고 있어도 묻자마자 확인되지 않게 한다
         }
       }
 
@@ -61,7 +64,7 @@
       document.body.appendChild(overlay)
       window.appActions.setModal(true)
       window.addEventListener('keydown', onKey, true)
-      cancelButton.focus()
+      ;(options.enterConfirms ? confirmButton : cancelButton).focus()
     })
   }
 

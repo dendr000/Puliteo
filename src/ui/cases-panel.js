@@ -285,9 +285,18 @@
 
     async function removeCurrent() {
       if (!problemId || !selectedId) return
-      if (!window.confirm('이 케이스를 삭제할까요?')) return
+      const target = problemId
+      const id = selectedId
+      const agreed = await window.confirmDialog.open({
+        title: '이 케이스를 삭제할까요?',
+        message: `"${cases.find((c) => c.id === id).name}"의 입력과 기대 출력이 지워지고 되돌릴 수 없습니다.`,
+        confirmLabel: '삭제',
+        cancelLabel: '취소',
+        enterConfirms: true,
+      })
+      if (!agreed || target !== problemId || id !== selectedId) return
       saver.reset() // 지울 케이스를 다시 저장하지 않게
-      const r = await api.removeCase(problemId, selectedId)
+      const r = await api.removeCase(target, id)
       if (!r.ok) {
         saver.changed() // 못 지웠으면 칸의 내용은 계속 저장 대상이다
         setFormStatus(r.message || '삭제 실패 (' + r.error + ')')

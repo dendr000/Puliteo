@@ -35,3 +35,9 @@ test('앱 코드가 외부 문제 사이트(백준, 프로그래머스 등)를 �
   const hits = files.filter((f) => pattern.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(ROOT, f))
   assert.deepEqual(hits, [])
 })
+
+test('앱 코드가 Windows 기본 확인·알림 창을 쓰지 않는다(src/ui/confirm-dialog.js 를 쓴다)', () => {
+  const files = [...walk(path.join(ROOT, 'electron')), ...walk(path.join(ROOT, 'src'))].filter((f) => /\.(js|cjs|mjs|html)$/.test(f))
+  const hits = files.filter((f) => /\b(confirm|alert|prompt)\(|showMessageBox|showErrorBox/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(ROOT, f))
+  assert.deepEqual(hits, [])
+})

@@ -94,7 +94,7 @@
 ## 관련 파일
 
 - `electron/core/solution-files.js` 읽기·저장·되돌리기·경로 검사
-- `electron/core/close-guard.js` 창 닫기 순서, `src/ui/leave-guard.js` 떠나기 전 저장과 확인, `src/ui/confirm-dialog.js` 확인 창
+- `electron/core/close-guard.js` 창 닫기 순서, `src/ui/leave-guard.js` 떠나기 전 저장과 확인, `src/ui/confirm-dialog.js` 확인 창(앱의 모든 확인이 이 창을 쓴다. 저장 안 된 내용을 버리는 확인은 Enter 가 취소, 직접 고른 삭제·되돌리기는 Enter 가 확인)
 - `src/ui/editor-pane.js` 편집 영역(탭, 상태, 버튼, 충돌 안내), `src/ui/monaco-loader.js` 편집기 불러오기
 - `src/ui/java-classes.js` 내 클래스 필드·메서드 읽기, `src/ui/member-data.js` 점 자동 완성 목록과 종류 짐작, `src/ui/member-completion.js` Monaco 에 등록
 - `src/ui/snippet-data.js` 스니펫 목록(순수 데이터), `src/ui/snippets.js` Monaco 에 등록
