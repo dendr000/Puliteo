@@ -74,6 +74,7 @@ Puliteo/
     ui/snippet-data.js    단축 입력(스니펫) 목록(순수 데이터)
     ui/snippet-data-more.js  C/C++/SQL 단축 입력 목록
     ui/sql-presets-dialog.js  SQL 기본 데이터 편집 창
+    ui/sql-name.js        표 이름으로 조회문 만들기(순수 함수)
     ui/sql-tables-panel.js    실행 패널의 "표" 탭(SQL 전용)
     ui/statement-panel.js     실행 패널의 "지문" 탭(글·이미지 붙여 두기, 예시를 케이스로)
     ui/snippets.js        스니펫을 편집기에 등록
@@ -133,6 +134,7 @@ Puliteo/
     snippet-data.test.js    스니펫 목록 형식
     run-service-sql-c.test.js  SQL 실행·C/C++ 러너 준비 단계
     sql-preset-store.test.js  SQL 기본 데이터 저장소와 묶음 선택
+    sql-name.test.js        조회문의 표 이름 감싸기
     sql-tables.test.js      SQL 표 보기(표·열·행 조사)
     samples.test.js         샘플 문제 폴더와 기본 문제 폴더 선택
     statement-store.test.js    지문 저장소 시험

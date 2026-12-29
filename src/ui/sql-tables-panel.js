@@ -148,9 +148,9 @@
     copyButton.addEventListener('click', async () => {
       const t = currentTable()
       if (!t) return
-      const name = /^w+$/.test(t.name) ? t.name : '"' + t.name.replace(/"/g, '""') + '"'
-      const r = await api.copyText('SELECT * FROM ' + name + ';')
-      hooks.onStatus(r && r.ok === false ? '복사하지 못했습니다' : 'SELECT * FROM ' + name + '; 를 복사했습니다', r && r.ok === false ? 'fail' : 'ok')
+      const sql = window.sqlNameLib.selectAll(t.name)
+      const r = await api.copyText(sql)
+      hooks.onStatus(r && r.ok === false ? '복사하지 못했습니다' : sql + ' 를 복사했습니다', r && r.ok === false ? 'fail' : 'ok')
     })
     refreshButton.addEventListener('click', refresh)
 
