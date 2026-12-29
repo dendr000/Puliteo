@@ -95,12 +95,6 @@
     return {
       render,
       select(id) { selectedId = id },
-      setAllCollapsed(levelNumbers, closed) {
-        collapsed.clear()
-        if (closed) for (const n of levelNumbers) collapsed.add(String(n))
-        if (opts.onCollapseChange) opts.onCollapseChange([...collapsed])
-        if (lastRender) render(lastRender.levels, lastRender.emptyMessage, lastRender.forceOpen)
-      },
     }
   }
 
