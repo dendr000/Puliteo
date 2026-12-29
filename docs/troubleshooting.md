@@ -123,3 +123,9 @@
 - 증상: 다크 모드에서 스크롤 막대, 체크 상자, 숫자 칸 화살표만 흰색으로 보임
 - 원인: 브라우저가 직접 그리는 부품은 앱의 색 변수가 아니라 `color-scheme` 을 따르는데 이 값이 없어 늘 밝게 그려짐
 - 해결: `src/styles/tokens.css` 의 라이트·다크 묶음에 각각 `color-scheme` 을 넣음
+
+## `npm audit signatures` 가 "No matching version found" 로 멈춤 (2026-12-29, 해결)
+
+- 증상: 부품이 진짜인지 확인하는 명령이 `@isaacs/nonrecursive-glob-match@1.16.0` 이 없다며 멈춤. 등록소에 그런 버전은 없었음
+- 원인: 앱 버전을 1.1.0 에서 1.2.0 으로 올릴 때 `package-lock.json` 의 "1.1.0" 을 모두 바꿔서, 우연히 버전이 같던 이 부품의 버전 글자도 바뀜. 앱이 1.16.0 이 될 때까지 함께 올라감. 받은 파일은 정상 버전 1.1.0 이었음
+- 해결: 바른 버전으로 되돌린 뒤 1.1.14 로 올림. 앱 버전은 `package-lock.json` 맨 위 두 곳만 바꾼다. 다른 부품까지 바꾸면 `test/package-lock.test.js` 가 실패함

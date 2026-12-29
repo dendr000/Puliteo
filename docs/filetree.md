@@ -108,6 +108,7 @@ Puliteo/
     ui/submit-flow.js     제출 전 점검 진행과 결과 창
     ui/progress.js        진행 상태 판단·통과 기록·집계(순수 함수)
   test/
+    package-lock.test.js    부품 목록의 버전이 실제와 맞는지 점검
     packaging.test.js       아이콘·메인 프로세스·패키징 설정 점검
     scanner.test.js         스캐너(임시 폴더)
     problem-filter.test.js  검색·필터
