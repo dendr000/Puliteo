@@ -41,3 +41,11 @@ test('앱 코드가 Windows 기본 확인·알림 창을 쓰지 않는다(src/ui
   const hits = files.filter((f) => /\b(confirm|alert|prompt)\(|showMessageBox|showErrorBox/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(ROOT, f))
   assert.deepEqual(hits, [])
 })
+
+test('화면을 덮는 창은 모두 Tab 을 창 안에 가둔다(src/ui/focus-trap.js 를 쓴다)', () => {
+  const files = walk(path.join(ROOT, 'src')).filter((f) => f.endsWith('.js'))
+  const dialogs = files.map((f) => ({ f, text: fs.readFileSync(f, 'utf8') })).filter((d) => d.text.includes("'dialog-overlay'"))
+  assert.ok(dialogs.length > 0)
+  const bad = dialogs.filter((d) => !d.text.includes('focusTrap.handleTab(overlay, e)')).map((d) => path.basename(d.f))
+  assert.deepEqual(bad, [])
+})
