@@ -1,4 +1,4 @@
-(Python·JS 실제 실행, Python 이 없으면 Python 시험만 건너뜀), # 실행 (M3 Java, M4 Python·JS)
+# 실행 (M3 Java, M4 Python·JS, v1.19.0 C·C++·SQL)
 
 ## 무엇인가
 
@@ -61,7 +61,7 @@
 
 ## 문제 폴더에 다른 언어 파일 두기
 
-문제 폴더에 `Main.py`, `Main.js` 처럼 같은 규칙의 파일(`Main*` 입출력, `Solution*` 함수)을 두면 목록에 언어 표시가 늘고 편집기 위 탭으로 전환해 실행할 수 있습니다. 지금 `AcademicTest` 에는 Java 파일만 있습니다.
+문제 폴더에 `Main.py`, `Main.js` 처럼 같은 규칙의 파일(`Main*` 입출력, `Solution*` 함수)을 두면 목록에 언어 표시가 늘고 편집기 위 탭으로 전환해 실행할 수 있습니다. 쓸 수 있는 확장자는 `.java` `.py` `.js` `.c` `.cpp` `.sql` 입니다.
 
 ## 구성 용어 설명
 

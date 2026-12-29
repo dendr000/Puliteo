@@ -7,11 +7,15 @@ Puliteo/
   build/               앱 아이콘 (icon.svg 원본, icon.ico, icon.png)
   docs/
     plans/00-master-plan.md   마스터 계획서
+    plans/01-statement-tab.md  지문 탭 계획서
     features/app-shell.md     앱 뼈대·테마 설명
     features/problem-list.md  문제 목록·검색 설명
     features/editor.md        편집기·저장 설명
     features/run.md           실행 패널·러너 설명
     features/test-cases.md    시험 케이스 설명
+    features/function-problems.md 함수 작성 문제 시험 설명
+    features/shortcuts.md      단축키와 편의 기능 설명
+    features/statement.md      지문 탭 설명
     features/menubar-keymap.md 메뉴바·단축키 설정 설명
     features/submit-check.md   제출 전 점검 설명
     features/settings.md       환경 설정 설명

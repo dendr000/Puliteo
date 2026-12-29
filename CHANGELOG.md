@@ -141,7 +141,7 @@
 - 작업 표시줄에 고정해 둔 옛 바로가기는 새 exe 로 다시 고정해야 함. 옛 앱은 끄고 `release-packagerAcademicRunner-win32-x64` 폴더는 지워도 됨
 
 ### 추가 (Added)
-- 처음 실행할 때 옛 설정 폴더(`%APPDATA%AcademicRunner`)의 설정, 시험 케이스, SQL 기본 데이터, 통과 기록을 새 폴더(`%APPDATA%Puliteo`)로 가져옴. 옛 폴더는 그대로 남김
+- 처음 실행할 때 옛 설정 폴더(`%APPDATA%\AcademicRunner`)의 설정, 시험 케이스, SQL 기본 데이터, 통과 기록을 새 폴더(`%APPDATA%\Puliteo`)로 가져옴. 옛 폴더는 그대로 남김
 
 ### 추가 (Added)
 - 프로젝트 지침(CLAUDE.md)에 문제 지문·정답 풀이를 저장소에 올리지 않고 외부 사이트(백준·프로그래머스 등) 문제 가져오기 기능을 만들지 않는 규칙을 적음

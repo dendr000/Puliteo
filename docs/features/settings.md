@@ -25,7 +25,7 @@
 
 ## 이름이 바뀐 앱의 설정 가져오기 (1.27.0)
 
-앱 이름이 AcademicRunner 에서 풀이터(Puliteo)로 바뀌면서 설정 폴더가 `%APPDATA%AcademicRunner` 에서 `%APPDATA%Puliteo` 로 달라졌습니다. 새 폴더가 비어 있으면 처음 실행할 때 옛 폴더에서 `settings.json`, `cases.json`, `sql-presets.json`, `Local Storage`(통과 기록·단축키·글자 크기 등)를 한 번 복사해 옵니다. 옛 폴더는 지우지 않고 백업으로 남습니다. 옛 앱이 켜져 있으면 잠긴 파일이 있을 수 있으니 옛 앱을 끈 뒤 새 앱을 켜세요. 화면 저장소 키 이름(`academicrunner.*`)은 가져온 기록을 그대로 쓰려고 바꾸지 않았습니다.
+앱 이름이 AcademicRunner 에서 풀이터(Puliteo)로 바뀌면서 설정 폴더가 `%APPDATA%\AcademicRunner` 에서 `%APPDATA%\Puliteo` 로 달라졌습니다. 새 폴더가 비어 있으면 처음 실행할 때 옛 폴더에서 `settings.json`, `cases.json`, `sql-presets.json`, `Local Storage`(통과 기록·단축키·글자 크기 등)를 한 번 복사해 옵니다. 옛 폴더는 지우지 않고 백업으로 남습니다. 옛 앱이 켜져 있으면 잠긴 파일이 있을 수 있으니 옛 앱을 끈 뒤 새 앱을 켜세요. 화면 저장소 키 이름(`academicrunner.*`)은 가져온 기록을 그대로 쓰려고 바꾸지 않았습니다.
 
 ## 용어
 
