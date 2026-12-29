@@ -129,6 +129,7 @@ Puliteo/
     editor-settings.test.js 편집기 설정 검사·저장·알림
     mobile.test.js          폰 접속(보안·서버·설정·제어)
     submit-check.test.js    제출 전 점검 규칙
+    theme-colors.test.js    라이트·다크의 스크롤 막대 색 설정
     progress.test.js        진행 상태·통과 기록·집계
     progress-status.test.js 코드 정규화·해시, 시작 코드와 비교
     snippet-data.test.js    스니펫 목록 형식

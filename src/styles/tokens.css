@@ -1,6 +1,8 @@
 /* Copyright (c) dendr000. MIT License. */
 /* 색은 이 파일 한 곳에만 둔다. 컴포넌트는 변수만 쓴다. */
 :root {
+  /* 스크롤 막대·체크 상자·선택 목록처럼 브라우저가 그리는 부품의 밝기 */
+  color-scheme: light;
   --bg: #f6f7f9;
   --surface: #ffffff;
   --border: #d9dde3;
@@ -14,6 +16,7 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #1b1e24;
   --surface: #232830;
   --border: #353b46;
