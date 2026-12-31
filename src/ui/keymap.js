@@ -18,6 +18,7 @@
     { id: 'replace', label: '바꾸기', group: '편집', key: '', fixed: 'Ctrl+H' },
     { id: 'commentLine', label: '줄 주석 토글', group: '편집', key: '', fixed: 'Ctrl+/' },
     { id: 'quickFix', label: '빠른 수정 (Java)', group: '편집', key: '', fixed: 'Ctrl+.' },
+    { id: 'reindent', label: '들여쓰기 정리', group: '편집', key: 'Alt+Shift+F' },
     { id: 'about', label: '정보', group: '도움말', key: '' },
     { id: 'toggleSidebar', label: '문제 목록 접기/펴기', group: '보기', key: 'Ctrl+M' },
     { id: 'toggleTheme', label: '테마 전환 (시스템/라이트/다크)', group: '보기', key: '' },

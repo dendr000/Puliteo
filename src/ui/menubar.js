@@ -5,7 +5,7 @@
   // 'sep' 는 구분선
   const MENUS = [
     { label: '파일', items: ['chooseRoot', 'save', 'sep', 'submitCheck', 'copyAll', 'restore', 'openCodeBackups', 'sep', 'quit'] },
-    { label: '편집', items: ['undo', 'redo', 'sep', 'find', 'replace', 'commentLine', 'quickFix'] },
+    { label: '편집', items: ['undo', 'redo', 'sep', 'find', 'replace', 'commentLine', 'quickFix', 'reindent'] },
     { label: '보기', items: ['toggleSidebar', 'toggleTheme', 'sep', 'fontBigger', 'fontSmaller', 'fontReset'] },
     { label: '이동', items: ['quickJump', 'prevProblem', 'nextProblem'] },
     { label: '실행', items: ['run', 'stop', 'compile', 'runCases', 'sep', 'tabInput', 'tabOutput', 'tabCases'] },

@@ -1,7 +1,7 @@
 # 편집기 보조 기능 — 계획서
 
 - 작성: 2026-12-31 02:14 (KST)
-- 상태: 진행 중 (M1~M4 완료, 다음은 M5)
+- 상태: 진행 중 (M1~M5 완료, 다음은 M6)
 - 관련 버전: 1.34.0 ~ 1.41.0 (예정)
 - 상위 문서: [00-master-plan.md](00-master-plan.md)
 
@@ -157,7 +157,7 @@
 | M2 | `electron/core/check-service.js`, `src/ui/live-check.js` | `ipc-handlers.js`, `preload.js`, `java-editor-features.js`, `editor-settings.js`, `editor-settings-dialog.js` |
 | M3 | `src/ui/java-imports.js`, `src/ui/java-quick-fix.js` | `member-completion.js`, `new-completion.js`, `java-diagnostics.js`, 설정 두 파일 |
 | M4 | `src/ui/model-cache.js` | `editor-pane.js` |
-| M5 | `src/ui/reindent.js` | `keymap.js`, 메뉴 연결 |
+| M5 | `src/ui/reindent.js`, `src/ui/code-tokens.js` | `keymap.js`, 메뉴 연결 |
 | M6 | `src/ui/java-symbols.js`, `src/ui/java-navigation.js` | `java-scope.js`, `keymap.js` |
 | M7 | `src/ui/java-chain-types.js`, `src/ui/java-signature-help.js` | `member-data.js`, `member-completion.js`, 설정 두 파일 |
 | M8 | - | `scripts/vendor-monaco.js`, `monaco-loader.js` |
@@ -174,7 +174,7 @@
 | M2 자동 컴파일 점검 | 완료 | 1.35.0 | 중 | 입력을 멈추고 Java 3초 안에 표시. 점검 중 F5 가 바로 실행됨. 풀이가 실행되지 않음을 시험으로 확인 |
 | M3 자동 import·빠른 수정 | 완료 | 1.36.0 | 중 | `ArrayList` 를 고르면 import 한 줄. 중복 없음. `Ctrl+Z` 한 번에 복구 |
 | M4 커서·되돌리기 기억 | 완료 | 1.37.0 | 중 | 다른 문제에 다녀와도 커서 유지, `Ctrl+Z` 동작. 밖에서 바뀐 파일은 새 내용이 보임 |
-| M5 들여쓰기 정리 | 예정 | 1.38.0 | 중 | 앞 공백 말고 바뀐 글자 0개. 두 번 해도 결과가 같음 |
+| M5 들여쓰기 정리 | 완료 | 1.38.0 | 중 | 앞 공백 말고 바뀐 글자 0개. 두 번 해도 결과가 같음 |
 | M6 정의·이름 바꾸기·구조 목록 | 예정 | 1.39.0 | 대 | 이름을 바꾼 가짜 코드가 모두 컴파일되고 출력이 전과 같음 |
 | M7 이어 쓰는 완성·인수 안내 | 예정 | 1.40.0 | 대 | 3장의 제안 없음 세 가지가 모두 나옴. 모르는 타입에는 틀린 제안이 없음 |
 | M8 한국어 메뉴·마무리 | 예정 | 1.41.0 | 소 | 오른쪽 클릭 메뉴와 `F1` 목록이 한국어. 문서와 화면 그림 갱신 |
@@ -231,3 +231,4 @@ exe 재빌드는 눈으로 확인할 것이 모이는 **M2, M5, M8** 뒤에 한�
 - 2026-12-31: M2 완료. 고친 뒤 밑줄까지 Java 약 2.2초, 나머지 약 1.5초. 손을 뗀 10초 동안 앱 CPU 0.14%, 입력과 멈춤을 반복한 21초 동안 1.1%(앱만 잰 값이고 컴파일러 프로세스는 빠짐). 7장의 "5분 측정"은 짧은 측정으로 대신함. 도중에 남는 임시 폴더 정리를 추가함
 - 2026-12-31: M3 완료. 완성 목록·`new` 제안·단축 입력 세 곳에 적용. 계획에 없던 것: 변수 이름 오타도 `Ctrl+.` 로 고침, 완성 목록에 표준 클래스 추가
 - 2026-12-31: M4 완료. 이전 버전에서 커서와 `Ctrl+Z` 가 사라지는 것을 먼저 확인하고 고침. 함께 고친 것: 다녀온 파일은 옛 밑줄을 지우고 다시 점검
+- 2026-12-31: M5 완료. 이 저장소의 JavaScript 파일은 정리해도 한 줄도 바뀌지 않음(시험으로 고정). 1만 줄에 약 25ms. 빈 줄의 공백은 시작 코드에서 커서를 둘 자리라 건드리지 않음

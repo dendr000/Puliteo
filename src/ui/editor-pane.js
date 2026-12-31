@@ -217,6 +217,28 @@
       }
     }
 
+    // 줄 앞 공백만 맞춘다. Ctrl+Z 한 번에 되돌아간다. 안전하게 할 수 없으면 바꾸지 않고 이유를 보여 준다.
+    function reindent() {
+      if (!current || !model) return
+      const result = window.reindentLib.reindent(model.getValue(), current.file.language, model.getOptions().tabSize)
+      if (!result.ok) {
+        const where = result.line === undefined ? '' : `${result.line + 1}번째 줄의 `
+        flash({
+          LANGUAGE: '들여쓰기 정리는 Java·JavaScript·C·C++ 만 됩니다',
+          BRACKET: where + '괄호 짝이 안 맞아 정리하지 않았습니다',
+          UNCLOSED: where + '따옴표나 주석이 닫히지 않아 정리하지 않았습니다',
+        }[result.reason] || '안전하게 정리할 수 없어 그대로 두었습니다')
+        return
+      }
+      if (result.edits.length > 0) {
+        editor.pushUndoStop()
+        editor.executeEdits('reindent', result.edits.map((e) => ({ range: new monaco.Range(e.line + 1, 1, e.line + 1, e.length + 1), text: e.text })))
+        editor.pushUndoStop()
+      }
+      editor.focus()
+      flash(result.edits.length > 0 ? `들여쓰기를 맞췄습니다 (${result.edits.length}줄)` : '들여쓰기가 이미 맞습니다')
+    }
+
     async function copyAll() {
       if (!model) return
       const text = model.getValue()
@@ -521,6 +543,7 @@
         models.clear() // 다른 폴더의 같은 번호 문제와 섞이지 않게 한다
       },
       copyAll,
+      reindent,
       restore,
       get isOpen() {
         return current !== null

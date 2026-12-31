@@ -109,6 +109,18 @@
 - 파일은 기존 풀이 파일만 저장합니다. 새 파일을 만들지 않고, 시작 코드(`original`)는 읽기만 합니다.
 - 화면이 보낸 문제 이름·파일 이름은 형식을 검사하고, 결과 경로가 문제 폴더 밖이면 거부합니다.
 
+## 들여쓰기 정리
+
+`Shift+Alt+F` 를 누르거나 메뉴 편집 > "들여쓰기 정리"를 고르면 줄 앞 간격을 한 번에 맞춥니다. 칸 수는 환경 설정의 "탭 칸 수"를 따릅니다. 키는 단축키 설정에서 바꿀 수 있습니다.
+
+- Java·JavaScript·C·C++ 에서 됩니다. Python 은 들여쓰기가 코드의 뜻이라 뺐고 SQL 도 뺐습니다.
+- **줄 앞 공백만 바꿉니다.** 줄을 나누거나 글자 사이에 공백을 넣지 않습니다. 줄 앞의 탭 문자는 공백으로 바뀝니다.
+- 빈 줄, 여러 줄 문자열과 여러 줄 주석의 안쪽, C·C++ 의 `#` 줄은 그대로 둡니다.
+- 한 문장이 여러 줄이면 첫 줄과의 간격을 유지합니다.
+- `switch` 의 `case` 는 `switch` 보다 한 단계 안쪽에 둡니다.
+- 괄호 짝이 안 맞거나 따옴표가 닫히지 않았으면 바꾸지 않고 몇 번째 줄인지 알립니다.
+- `Ctrl+Z` 한 번이면 되돌아갑니다. 저장할 때 저절로 정리하지는 않습니다.
+
 ## 문제를 옮겼다 돌아왔을 때
 
 다른 문제나 언어 탭에 다녀와도 커서·스크롤 위치와 되돌리기(`Ctrl+Z`) 기록이 그대로 남습니다.
@@ -142,6 +154,7 @@
 - `src/ui/editor-pane.js` 편집 영역(탭, 상태, 버튼, 충돌 안내), `src/ui/monaco-loader.js` 편집기 불러오기
 - `src/ui/java-classes.js` 내 클래스 필드·메서드 읽기, `src/ui/member-data.js` 점 자동 완성 목록과 종류 짐작, `src/ui/member-completion.js` Monaco 에 등록
 - `src/ui/compile-errors.js` 오류 글자에서 줄·칸·설명 읽기, `src/ui/compile-marks.js` 밑줄로 표시
+- `src/ui/reindent.js` 들여쓰기 계산, `src/ui/code-tokens.js` 코드를 조각으로 나누기
 - `src/ui/model-cache.js` 최근 파일의 되돌리기 기록과 커서 자리
 - `src/ui/java-imports.js` import 자리 계산, `src/ui/java-quick-fix.js` 빠른 수정
 - `src/ui/live-check.js` 자동 점검 시점, `electron/core/check-service.js` 컴파일만 하는 점검
@@ -150,4 +163,4 @@
 
 ## 시험
 
-`test/solution-files.test.js`(읽기·BOM·경로 조작·저장·충돌·되돌리기, 임시 폴더), `test/snippet-data.test.js`(스니펫 목록 형식: 중복·닫힘·필수 항목), `test/model-cache.test.js`(최근 파일 기억), `test/autosaver.test.js`(가짜 시계로 지연·연속 입력·실패·저장 중 재편집). 편집기 화면은 개발 실행에서 실제 마우스·키 입력으로 확인했습니다(자동 저장, 외부 변경, 충돌, 되돌리기, 복사, 문제 이동 시 저장, 라이트/다크).
+`test/solution-files.test.js`(읽기·BOM·경로 조작·저장·충돌·되돌리기, 임시 폴더), `test/snippet-data.test.js`(스니펫 목록 형식: 중복·닫힘·필수 항목), `test/reindent.test.js`(들여쓰기 정리), `test/model-cache.test.js`(최근 파일 기억), `test/autosaver.test.js`(가짜 시계로 지연·연속 입력·실패·저장 중 재편집). 편집기 화면은 개발 실행에서 실제 마우스·키 입력으로 확인했습니다(자동 저장, 외부 변경, 충돌, 되돌리기, 복사, 문제 이동 시 저장, 라이트/다크).
