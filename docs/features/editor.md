@@ -43,6 +43,22 @@
 
 `new ` 를 치면(Java) 선언한 타입에 맞는 클래스가 맨 위에 나옵니다. `Map<String, Integer> m = new ` 이면 HashMap, `List<..>` 이면 ArrayList 이고, 고르면 `HashMap<>()` 처럼 꺾쇠와 괄호까지 들어갑니다. 또 `HashMap<` 처럼 타입 이름 바로 뒤에 `<` 를 치면 `>` 가 자동으로 닫히고, 닫는 `>` 를 직접 치면 덮어씁니다(`i < n` 같은 비교는 닫지 않습니다). 
 
+### 자동 import (Java)
+클래스를 완성 목록, `new` 뒤의 제안, 단축 입력(`sc`, `al`, `hm` 등)으로 넣으면 필요한 `import` 줄이 함께 들어갑니다. `Ctrl+Z` 한 번이면 같이 되돌아갑니다.
+
+- 들어가는 자리는 마지막 import 다음, 없으면 `package` 다음, 그것도 없으면 파일 맨 위입니다.
+- 이미 있거나, `java.util.*` 가 있거나, 같은 이름의 클래스를 직접 만들었으면 넣지 않습니다.
+- 목록에서 고르지 않고 끝까지 직접 친 이름에는 저절로 들어가지 않습니다. 목록이 떠 있을 때 `Enter` 나 `Tab` 으로 고르거나 `Ctrl+.` 를 누릅니다.
+- 대상은 자주 쓰는 표준 클래스(`java.util`, `java.io`, `java.util.stream`, `java.util.function`)이며 목록은 `java-diagnostics.js` 의 `PACKAGES` 에 있습니다.
+- 환경 설정의 "자동 import (Java)"로 끕니다. import 를 외우는 연습을 할 때 씁니다. 꺼도 `Ctrl+.` 는 됩니다.
+
+### 빠른 수정 (Java)
+밑줄이 있는 낱말에 커서를 두고 `Ctrl+.` 를 누르면 고칠 방법이 나옵니다. 왼쪽의 전구 모양을 눌러도 됩니다.
+
+- 빠진 import 넣기. 두 개 이상 빠졌으면 "모두 넣기"도 나옵니다.
+- 이름 오타 고치기: `Stirng` -> `String`, `totl` -> `total`. 고친 이름에 import 가 필요하면 함께 넣습니다.
+- 간이 점검이 알맞은 이름을 찾은 것만 고칩니다. 세미콜론 빠짐 같은 컴파일 오류는 직접 고칩니다.
+
 ### 매개변수 이름 힌트
 `new Main(3, 2)` 처럼 호출하면 화면에 `new Main(num: 3, cum: 2)` 로 이름이 흐리게 붙어 보입니다(코드는 그대로). 같은 파일에 만든 생성자·메서드·record 가 대상이고, 표준 라이브러리(`list.add(0, 5)` 등)는 이름을 몰라서 붙이지 않습니다. 인수가 하나일 때는 숫자·글자 같은 값(리터럴)일 때만 붙이고, 인수가 이미 매개변수 이름과 같으면 붙이지 않습니다. 같은 이름의 오버로드가 서로 다른 매개변수 이름을 가지면 어느 것인지 몰라 건너뜁니다. 환경 설정의 "매개변수 이름 힌트"로 끄고 켭니다(기본 켬).
 
@@ -117,6 +133,7 @@
 - `src/ui/editor-pane.js` 편집 영역(탭, 상태, 버튼, 충돌 안내), `src/ui/monaco-loader.js` 편집기 불러오기
 - `src/ui/java-classes.js` 내 클래스 필드·메서드 읽기, `src/ui/member-data.js` 점 자동 완성 목록과 종류 짐작, `src/ui/member-completion.js` Monaco 에 등록
 - `src/ui/compile-errors.js` 오류 글자에서 줄·칸·설명 읽기, `src/ui/compile-marks.js` 밑줄로 표시
+- `src/ui/java-imports.js` import 자리 계산, `src/ui/java-quick-fix.js` 빠른 수정
 - `src/ui/live-check.js` 자동 점검 시점, `electron/core/check-service.js` 컴파일만 하는 점검
 - `src/ui/snippet-data.js` 스니펫 목록(순수 데이터), `src/ui/snippets.js` Monaco 에 등록
 - `scripts/vendor-monaco.js` Monaco 복사(언어 서비스·번역·소스맵 제외, 약 5MB)

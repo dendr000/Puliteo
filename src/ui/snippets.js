@@ -3,7 +3,8 @@
 (function () {
   let registered = false
 
-  function registerSnippets(monaco) {
+  // importEditsFor(model, position): 자동 import 계산 함수를 만든다(member-completion.js 와 같은 것)
+  function registerSnippets(monaco, importEditsFor) {
     if (registered) return
     registered = true
     const asSnippet = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet
@@ -17,6 +18,7 @@
             startColumn: word.startColumn,
             endColumn: word.endColumn,
           }
+          const importEdits = importEditsFor(model, position)
           return {
             suggestions: items.map((item) => ({
               label: item.label,
@@ -24,6 +26,7 @@
               detail: item.detail,
               insertText: item.body,
               insertTextRules: asSnippet,
+              additionalTextEdits: importEdits(window.javaImports.classNamesIn(item.body)),
               // 같은 점수일 때 파일 안 변수(0)보다 뒤, 키워드(2)보다 앞. 'sout' 처럼 변수와 겹치지 않으면 그대로 맨 위에 온다.
               sortText: '1' + item.label,
               // 글자가 딱 맞는 제안이 점수에서 이기지 않도록 끝에 공백을 붙여, 같은 글자로 시작하는 변수(scores)가 먼저 오게 한다.

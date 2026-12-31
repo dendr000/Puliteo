@@ -261,8 +261,10 @@
         host.replaceChildren(el('p', 'list-empty', e.message))
         return false
       }
-      window.registerSnippets(monaco)
-      window.registerMemberCompletion(monaco)
+      const importEditsFor = window.javaEditorFeatures.createImportEdits(monaco, () => Boolean(options.settings && options.settings.get().autoImport))
+      window.registerSnippets(monaco, importEditsFor)
+      window.registerMemberCompletion(monaco, importEditsFor)
+      window.javaQuickFix.registerQuickFix(monaco)
       window.javaEditorFeatures.registerParamHints(monaco)
       editor = monaco.editor.create(host, {
         theme: themeName(),

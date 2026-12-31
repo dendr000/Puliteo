@@ -269,6 +269,7 @@
     find: () => editorPane.trigger('actions.find'),
     replace: () => editorPane.trigger('editor.action.startFindReplace'),
     commentLine: () => editorPane.trigger('editor.action.commentLine'),
+    quickFix: () => editorPane.trigger('editor.action.quickFix'),
   })
   window.installShortcuts()
   window.createMenubar(document.body)

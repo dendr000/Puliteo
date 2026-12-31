@@ -69,7 +69,19 @@
     return { wildcard, single }
   }
 
-  // 반환: [{ start, end(소스 안 위치), severity: 'error' | 'warning', message }]
+  // 클래스 이름 -> 넣어야 할 import 의 전체 이름(java.util.List). 이미 있거나, 직접 만든 클래스이거나, 모르는 이름이면 null.
+  function missingImportChecker(source) {
+    const imports = parseImports(jc.blank(source))
+    const taken = new Set(jc.parseJavaClasses(source).map((c) => c.name))
+    for (const full of imports.single) taken.add(full.split('.').pop())
+    return (name) => {
+      const pkg = Object.hasOwn(PACKAGE_OF, name) ? PACKAGE_OF[name] : null
+      return pkg && !taken.has(name) && !imports.wildcard.has(pkg) ? pkg + '.' + name : null
+    }
+  }
+
+  // 반환: [{ start, end(소스 안 위치), severity: 'error' | 'warning', message, fix? }]
+  // fix: 빠른 수정(java-quick-fix.js)이 쓴다. { importName } 또는 { rename: 알맞은 이름 }
   function analyzeJava(source) {
     if (typeof source !== 'string' || source === '' || source.length > 200000) return []
     let code = jc.blank(source)
@@ -91,12 +103,12 @@
       if (KNOWN.has(name)) {
         const pkg = PACKAGE_OF[name]
         if (pkg && !imports.wildcard.has(pkg) && !imports.single.has(pkg + '.' + name)) {
-          result.push({ start, end, severity: 'warning', message: `${name} 은(는) import 가 필요합니다. 파일 맨 위에 import ${pkg}.${name}; 또는 import ${pkg}.*; 를 추가하세요.` })
+          result.push({ start, end, severity: 'warning', message: `${name} 은(는) import 가 필요합니다. 파일 맨 위에 import ${pkg}.${name}; 또는 import ${pkg}.*; 를 추가하세요. (Ctrl+. 로 넣기)`, fix: { importName: name } })
         }
         continue
       }
       const guess = closestType(name)
-      if (guess) result.push({ start, end, severity: 'error', message: `알 수 없는 타입 '${name}' 입니다. '${guess}' 를 잘못 쓴 것 아닌가요?` })
+      if (guess) result.push({ start, end, severity: 'error', message: `알 수 없는 타입 '${name}' 입니다. '${guess}' 를 잘못 쓴 것 아닌가요?`, fix: { rename: guess } })
     }
     return result
   }
@@ -118,7 +130,7 @@
           guess = cand
         }
       }
-      return { start: f.start, end: f.end, severity: 'error', message: `'${f.name}' 을(를) 찾을 수 없습니다. 선언하지 않았거나 이름이 틀렸습니다.${guess ? ` '${guess}' 를 잘못 쓴 것 아닌가요?` : ''}` }
+      return { start: f.start, end: f.end, severity: 'error', message: `'${f.name}' 을(를) 찾을 수 없습니다. 선언하지 않았거나 이름이 틀렸습니다.${guess ? ` '${guess}' 를 잘못 쓴 것 아닌가요?` : ''}`, ...(guess ? { fix: { rename: guess } } : {}) }
     })
   }
 
@@ -137,7 +149,7 @@
     return found.sort((a, b) => a.start - b.start || a.end - b.end)
   }
 
-  const api = { analyzeJava, analyzeAll, closestType, distance, KNOWN }
+  const api = { IMPORTABLE: Object.keys(PACKAGE_OF), missingImportChecker, analyzeJava, analyzeAll, closestType, distance, KNOWN }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else root.javaDiagnostics = api
 })(typeof window !== 'undefined' ? window : globalThis)

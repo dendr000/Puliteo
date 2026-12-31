@@ -41,16 +41,20 @@
   }
 
   // 점이 없을 때의 제안: 같은 파일에 나온 이름(변수·메서드)과 언어 예약어. 언어 서버가 없어도 Ctrl+Space 로 뜬다.
-  function wordSuggestions(monaco, model, position, word, language) {
+  function wordSuggestions(monaco, model, position, word, language, importEdits) {
     // 글자 없이(Ctrl+Space) 여는 제안은 SQL 만 한다: ORDER BY 뒤처럼 열 이름(파일에 나온 이름)을 고르기 위해서다.
     if (!word.word && language !== 'sql') return []
-    const names = new Set(keywordList(language))
+    const kw = new Set(keywordList(language))
+    // Java 는 import 할 수 있는 표준 클래스도 제안한다. 소문자로 치는 변수 이름을 방해하지 않게 대문자로 시작할 때만 한다.
+    if (language === 'java' && /^[A-Z]/.test(word.word)) for (const n of window.javaDiagnostics.IMPORTABLE) kw.add(n)
+    const names = new Set(kw)
     const found = model.getValue().match(/[A-Za-z_$][A-Za-z0-9_$]*/g) || []
     for (const n of found) names.add(n)
     names.delete(word.word) // 지금 치는 글자 자체는 뺀다(다른 곳에 같은 이름이 있으면 아래에서 다시 들어옴)
     if (found.filter((n) => n === word.word).length > 1) names.add(word.word)
+    // 클래스 이름을 끝까지 쳤어도 import 가 필요하면 남겨 둔다(골라서 import 를 넣을 수 있게).
+    if (importEdits([word.word])) names.add(word.word)
     const range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: word.startColumn, endColumn: word.endColumn }
-    const kw = new Set(keywordList(language))
     const source = model.getValue()
     return [...names].map((name) => ({
       label: name,
@@ -58,6 +62,7 @@
       detail: language === 'java' && source.length < 100000 && !kw.has(name) ? typeLabel(window.memberData.inferJavaType(source, name)) : undefined,
       kind: kw.has(name) ? monaco.languages.CompletionItemKind.Keyword : monaco.languages.CompletionItemKind.Variable,
       insertText: name,
+      additionalTextEdits: importEdits([name]),
       // 정렬: 파일 안의 변수·이름(0) -> 단축 입력(1, snippets.js) -> 언어 키워드(2)
       // SQL 은 자주 쓰는 예약어(ORDER BY, WHERE 등)를 '10..' 으로 두어, 파일 안 이름(0)보다는 뒤, 단축 입력('1ord' 등 글자)보다는 앞에 온다.
       sortText: kw.has(name) ? (language === 'sql' && COMMON.sql.includes(name) ? '10' : '2') + rank(name, language) : '0' + name,
@@ -68,7 +73,8 @@
     }))
   }
 
-  function registerMemberCompletion(monaco) {
+  // importEditsFor(model, position): (클래스 이름들) => 함께 넣을 import 편집 목록 또는 undefined
+  function registerMemberCompletion(monaco, importEditsFor) {
     if (registered) return
     registered = true
     const asSnippet = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet
@@ -78,6 +84,7 @@
         provideCompletionItems(model, position, context) {
           const word = model.getWordUntilPosition(position)
           const before = model.getValueInRange({ startLineNumber: position.lineNumber, startColumn: 1, endLineNumber: position.lineNumber, endColumn: word.startColumn })
+          const importEdits = importEditsFor(model, position)
           // new 뒤(Java): 선언한 타입에 맞는 구현 클래스를 맨 위에 보여 준다. 괄호와 <> 까지 넣는다.
           if (language === 'java') {
             const classes = window.javaClasses ? window.javaClasses.parseJavaClasses(model.getValue()) : []
@@ -91,6 +98,7 @@
                   detail: i.detail,
                   insertText: i.insert + '$0',
                   insertTextRules: asSnippet,
+                  additionalTextEdits: importEdits(window.javaImports.classNamesIn(i.insert)),
                   sortText: (i.preferred ? '0' : '1') + i.name,
                   preselect: i.preferred,
                   range: nr,
@@ -100,7 +108,7 @@
           }
           // 공백으로 열린 제안은 new 뒤에서만 쓴다(그 밖의 공백마다 목록이 뜨지 않게).
           if (context && context.triggerCharacter === ' ') return { suggestions: [] }
-          if (!before.endsWith('.')) return { suggestions: wordSuggestions(monaco, model, position, word, language) }
+          if (!before.endsWith('.')) return { suggestions: wordSuggestions(monaco, model, position, word, language, importEdits) }
           const receiver = window.memberData.receiverOf(before.slice(0, -1))
           const members = window.memberData.membersFor(language, model.getValue(), receiver, model.getOffsetAt(position))
           const range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: word.startColumn, endColumn: word.endColumn }

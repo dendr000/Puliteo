@@ -60,5 +60,25 @@
     return { refresh: later }
   }
 
-  window.javaEditorFeatures = { registerParamHints, attachDiagnostics }
+  // 완성 목록에서 고를 때 함께 넣을 import. isEnabled(): 환경 설정의 "자동 import"
+  // 반환: (model, position) => (클래스 이름들) => Monaco 편집 목록 또는 undefined(넣을 것이 없음)
+  function createImportEdits(monaco, isEnabled) {
+    const none = () => undefined
+    return (model, position) => {
+      if (model.getLanguageId() !== 'java' || !isEnabled()) return none
+      const line = model.getLineContent(position.lineNumber)
+      if (/^\s*(import|package)\b/.test(line)) return none
+      const wordStart = model.getOffsetAt({ lineNumber: position.lineNumber, column: model.getWordUntilPosition(position).startColumn })
+      const importer = window.javaImports.createImporter(model.getValue(), model.getEOL())
+      return (names) => {
+        const edit = importer(names)
+        // 지금 치는 낱말보다 앞에만 넣는다(파일 첫 낱말이면 두 편집이 겹치므로 넣지 않는다).
+        if (!edit || edit.offset >= wordStart) return undefined
+        const at = model.getPositionAt(edit.offset)
+        return [{ range: monaco.Range.fromPositions(at), text: edit.text }]
+      }
+    }
+  }
+
+  window.javaEditorFeatures = { createImportEdits, registerParamHints, attachDiagnostics }
 })()
