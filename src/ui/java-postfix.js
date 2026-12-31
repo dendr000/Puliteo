@@ -5,7 +5,7 @@
   const node = typeof module !== 'undefined' && module.exports
   const { tokenize } = node ? require('./code-tokens') : root.codeTokens
   const { KEYWORDS, PRIMS } = node ? require('./java-scope') : root.javaScope
-  const { KNOWN } = node ? require('./java-diagnostics') : root.javaDiagnostics
+  const { typeText, baseName, free } = node ? require('./java-variable-names') : root.javaVariableNames
   const { plan, primitive } = node ? require('./java-expression-type') : root.javaExpressionType
   const { closeOpen, analyzeFirst, skipAngles } = node ? require('./java-cursor') : root.javaCursor
 
@@ -109,44 +109,7 @@
     return null // 문장이 코드 맨 앞에서 시작하는 일은 없다
   }
 
-  // ---- 종류를 글로 ----
-  // 지금 자리(at 번 조각)에서 쓸 수 있는 타입 이름. 쓸 수 없거나 모르면 ''.
-  function typeText(type, a, at) {
-    if (!type || type.name === '?' || type.name === '' || type.name === 'void' || type.name === 'var') return ''
-    let name = type.name
-    if (type.cls) {
-      const isInside = (c) => !c || (c.open < at && at < c.close)
-      for (let c = type.cls.outer; !isInside(c); c = c.outer) {
-        if (!c.name) return ''
-        name = c.name + '.' + name
-      }
-    } else {
-      if (!PRIMS.has(name) && !KNOWN.has(name)) return ''
-      if (a.symbols.some((s) => (s.kind === 'type' || s.kind === 'typeParam') && s.name === name)) return '' // 이름이 같은 내 클래스가 있다
-      if (name === 'Entry') name = 'Map.Entry'
-    }
-    const args = type.args.map((t) => typeText(t, a, at))
-    if (args.includes('')) return ''
-    return name + (args.length > 0 ? '<' + args.join(', ') + '>' : '') + '[]'.repeat(type.dims)
-  }
-
-  // ---- 새 이름 ----
-  const SHORT = { int: 'n', long: 'n', short: 'n', byte: 'n', double: 'd', float: 'f', char: 'c', boolean: 'ok' }
-  function baseName(type) {
-    if (type.dims > 0) return 'arr'
-    if (primitive(type)) return SHORT[primitive(type)]
-    if (!type.cls && type.name === 'String') return 's'
-    if (!type.cls) for (const [end, name] of [['List', 'list'], ['Map', 'map'], ['Set', 'set'], ['Builder', 'sb'], ['Stream', 'stream']]) if (type.name.endsWith(end)) return name
-    const name = type.name[0].toLowerCase() + type.name.slice(1)
-    return KEYWORDS.has(name) ? 'value' : name
-  }
-  const free = (names, taken) => names.find((n) => !taken.has(n)) || freeNumber(names[0], taken)
-  function freeNumber(name, taken) {
-    let n = 2
-    while (taken.has(name + n)) n++
-    return name + n
-  }
-
+  // ---- 이름과 종류 ----
   // at 번 조각에서 보이는 지역 변수·매개변수의 이름. 헷갈리는 것은 보이는 쪽으로 친다.
   function visibleNames(a, at) {
     const T = a.tokens

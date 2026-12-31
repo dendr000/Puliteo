@@ -648,8 +648,9 @@
         let k = modifiers(i + 2).next
         let read = readType(k)
         let type = null
-        while (read) {
+        for (let count = 0; read; count++) {
           type = useType(read, handler)
+          if (count > 0) type = external('Exception') // A | B: 둘 다 담을 수 있는 종류
           k = read.next
           read = is(k, '|') ? readType(k + 1) : null
         }

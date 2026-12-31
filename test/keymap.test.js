@@ -134,7 +134,7 @@ test('저장소를 못 써도(예외) 동작한다', () => {
 test('보조 키(also): 서로도, 기본 키와도, 편집 기본 키와도 겹치지 않는다', () => {
   const also = ACTIONS.filter((a) => a.also)
   assert.deepStrictEqual(Object.fromEntries(also.map((a) => [a.id, a.also])), {
-    quickFix: 'Alt+Enter', renameSymbol: 'Shift+F6', goToDefinition: 'Ctrl+B', findUsages: 'Alt+F7', generate: 'Alt+Insert', reindent: 'Ctrl+Alt+L', selectNextMatch: 'Alt+J',
+    quickFix: 'Alt+Enter', renameSymbol: 'Shift+F6', goToDefinition: 'Ctrl+B', findUsages: 'Alt+F7', generate: 'Alt+Insert', extractVariable: 'Ctrl+Alt+V', reindent: 'Ctrl+Alt+L', selectNextMatch: 'Alt+J',
   })
   const taken = ACTIONS.flatMap((a) => [a.key, a.fixed]).filter(Boolean)
   for (const a of also) {

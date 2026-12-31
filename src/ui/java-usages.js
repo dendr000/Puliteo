@@ -36,7 +36,7 @@
     return { ok: true, name: symbol.name, at: rangeOf(a.tokens[at]), places, unsure: [...unclear].sort((x, y) => x - y).map((i) => a.tokens[i].line + 1) }
   }
 
-  const api = { usagesAt }
+  const api = { usagesAt, isWritten }
   if (node) module.exports = api
   else root.javaUsages = api
 })(typeof window !== 'undefined' ? window : globalThis)

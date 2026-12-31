@@ -211,6 +211,34 @@
 
 다른 언어에서는 `Ctrl+F2` 로 같은 글자를 모두 선택해 고칩니다. 이때는 글자만 보므로 다른 변수도 함께 바뀔 수 있습니다.
 
+## 변수로 빼기 (Java)
+
+긴 식의 일부를 끌어서 고르고 `Ctrl+Alt+V`(메뉴 편집 > 변수로 빼기)를 누르면, 바로 앞 줄에 변수를 만들고 고른 자리를 그 이름으로 바꿉니다. 이어서 이름 칸이 열리니 새 이름을 쓰고 `Enter` 를 누르세요. `Esc` 를 누르면 만들어 준 이름을 그대로 씁니다.
+
+```java
+System.out.println((a + b) * 2);   // a + b 를 고르고 Ctrl+Alt+V
+
+int sum = a + b;                   // 이름 칸에 sum 을 쓴 결과
+System.out.println((sum) * 2);
+```
+
+- 종류(타입)는 알아서 씁니다. 필요한 import 도 함께 넣습니다.
+- 같은 식이 여러 곳에 있어도 고른 곳만 바꿉니다. 중간에 값이 바뀌었을 수 있기 때문입니다.
+- 빼기와 이름 바꾸기는 따로 되돌립니다. 이름까지 바꿨다면 `Ctrl+Z` 를 두 번 누르세요.
+
+옮기면 뜻이 달라질 수 있으면 바꾸지 않고 이유를 알려 줍니다.
+
+| 고른 곳 | 하지 않는 이유 |
+|---|---|
+| `while` 의 조건, `for` 의 조건과 증가 | 반복할 때마다 다시 계산해야 합니다. |
+| `&&`, `\|\|`, `? :` 의 뒤쪽 | 계산하지 않고 넘어가야 할 때가 있습니다. `s != null && s.isEmpty()` 가 그렇습니다. |
+| `read() + read()` 의 뒤쪽 `read()` | 앞쪽보다 먼저 실행되어 순서가 바뀝니다. 앞쪽 것부터 차례로 빼면 됩니다. |
+| 중괄호 없는 `if`, `for`, 람다 안 | 앞 줄에 변수를 넣을 자리가 없습니다. `{ }` 로 감싼 뒤 다시 하세요. |
+| `a - b * c` 의 `a - b` 같은 조각 | 계산 순서로 보면 식 하나가 아닙니다. |
+| `case`, `this(...)`, `super(...)`, 필드의 처음 값 | 앞에 문장을 둘 수 없습니다. |
+
+실행 순서는 이 파일의 코드를 읽어 판단하고, 모르는 메서드는 무엇이든 바꿀 수 있다고 봅니다. 그래서 실제로는 괜찮은데 막는 일이 가끔 있습니다. 종류를 알 수 없는 식(다른 파일의 클래스, 꺾쇠 `T` 로 된 값 등)도 빼지 않습니다.
+
 ## 코드 만들기 (Java)
 
 클래스 안에 커서를 두고 `Alt+Insert`(메뉴 편집 > 코드 만들기)를 누르면, 그 클래스의 필드(클래스가 가진 변수)로 자주 쓰는 코드를 만들어 줍니다. 위아래 화살표로 고르고 `Enter` 로 넣습니다. `Ctrl+Z` 한 번이면 되돌아갑니다.
@@ -267,7 +295,7 @@
 - `src/ui/reindent.js` 들여쓰기 계산, `src/ui/code-tokens.js` 코드를 조각으로 나누기
 - `src/ui/java-chain-types.js` 표준 메서드가 돌려주는 타입 표, `src/ui/java-lambda-types.js` 표준 메서드에 넣는 람다의 매개변수 타입, `src/ui/java-cursor.js` 커서 자리의 목록·인수·설명 찾기, `src/ui/java-signature-help.js` Monaco 에 등록
 - `src/ui/java-postfix.js` 뒤에 붙이는 단축 입력(식의 범위 찾기, 넣을 코드 만들기), `src/ui/java-expression-type.js` 계산식의 종류 구하기
-- `src/ui/java-symbols.js` 선언과 쓰인 자리 연결, `src/ui/java-rename.js` 이름 바꾸기·정의·목록 계산, `src/ui/java-usages.js` 쓰인 곳과 값을 바꾸는 곳 찾기, `src/ui/java-generate.js` 코드 만들기 계산, `src/ui/generate-dialog.js` 만들 것을 고르는 창, `src/ui/java-navigation.js` Monaco 에 등록
+- `src/ui/java-symbols.js` 선언과 쓰인 자리 연결, `src/ui/java-rename.js` 이름 바꾸기·정의·목록 계산, `src/ui/java-usages.js` 쓰인 곳과 값을 바꾸는 곳 찾기, `src/ui/java-generate.js` 코드 만들기 계산, `src/ui/generate-dialog.js` 만들 것을 고르는 창, `src/ui/java-extract.js` 변수로 빼기, `src/ui/java-extract-place.js` 변수를 넣을 문장과 옮길 수 없는 자리, `src/ui/java-effects.js` 순서를 바꿔도 되는지 판단, `src/ui/java-variable-names.js` 새 변수의 종류와 이름, `src/ui/java-navigation.js` Monaco 에 등록
 - `src/ui/model-cache.js` 최근 파일의 되돌리기 기록과 커서 자리
 - `src/ui/java-imports.js` import 자리 계산, `src/ui/java-quick-fix.js` 빠른 수정
 - `src/ui/live-check.js` 자동 점검 시점, `electron/core/check-service.js` 컴파일만 하는 점검

@@ -273,6 +273,7 @@
     selectNextMatch: () => editorPane.trigger('editor.action.addSelectionToNextFindMatch'),
     reindent: () => editorPane.reindent(),
     renameSymbol: () => editorPane.triggerJava('editor.action.rename'),
+    extractVariable: () => editorPane.extractVariable(),
     generate: () => editorPane.generate(),
     goToDefinition: () => editorPane.triggerJava('editor.action.revealDefinition'),
     findUsages: () => editorPane.triggerJava('editor.action.goToReferences'),

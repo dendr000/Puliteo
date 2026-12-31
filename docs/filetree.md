@@ -105,6 +105,10 @@ Puliteo/
     ui/java-navigation.js 위 기능을 Monaco 에 연결(F2, F12, Shift+F12, Ctrl+Shift+O, 강조)
     ui/java-cursor.js     커서 자리의 제안 목록·인수·메서드 설명 찾기(순수 함수)
     ui/java-expression-type.js 계산식(a + b 등)의 종류 구하기(순수 함수)
+    ui/java-variable-names.js 새 변수의 종류를 글로 쓰고 이름 고르기(순수 함수)
+    ui/java-extract.js    변수로 빼기 계산(순수 함수)
+    ui/java-extract-place.js 변수를 넣을 문장 찾기, 옮기면 안 되는 자리(순수 함수)
+    ui/java-effects.js    코드가 읽고 바꾸는 것을 모아 순서를 바꿔도 되는지 보기(순수 함수)
     ui/java-postfix.js    식 뒤에 붙이는 단축 입력(x.sout 등) 계산(순수 함수)
     ui/java-signature-help.js 인수 안내와 메서드 설명을 Monaco 에 연결
     ui/model-cache.js     최근 파일의 되돌리기 기록과 커서 자리 기억
@@ -148,7 +152,9 @@ Puliteo/
     java-rename.test.js     이름을 바꾼 코드를 실제로 컴파일·실행해 비교, 정의 찾기, 메서드 목록
     java-usages.test.js     쓰인 곳이 이름 바꾸기와 같은지, 값을 바꾸는 곳 구분
     java-generate.test.js   만든 코드의 모양과 자리, 실제로 컴파일·실행
-    fixtures/java-rename/   위 시험에 쓰는 지어낸 Java 코드
+    java-extract.test.js    지어낸 코드의 식을 하나씩 모두 빼서 컴파일하고 출력 비교
+    fixtures/java-extract/  위 시험에 쓰는 지어낸 코드와, 여러 벌을 한 번에 컴파일·실행하는 도구
+    fixtures/java-rename/   이름 바꾸기와 변수로 빼기 시험에 쓰는 지어낸 Java 코드
     reindent.test.js        들여쓰기 정리
     model-cache.test.js     최근 파일 기억(개수 제한, 비우기, 파일 비교)
     java-imports.test.js    import 넣기와 빠른 수정

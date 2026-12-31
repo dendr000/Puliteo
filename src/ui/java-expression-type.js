@@ -32,7 +32,7 @@
   }
 
   // T: 조각들, pair[번호]: 짝이 되는 괄호의 번호, from~to: 식의 범위, skipAngles: 닫는 꺾쇠에서 여는 꺾쇠를 찾는 함수
-  // 반환: { leaves: [[from, to], ...] 타입을 물어볼 덩어리들, type(타입들): 전체 타입, operators: 맨 바깥의 연산자들, isCast }
+  // 반환: { leaves: [[from, to], ...] 타입을 물어볼 덩어리들, type(타입들): 전체 타입, operators: 맨 바깥의 연산자들(operatorsAt: 그 자리), isCast }
   function plan(T, pair, from, to, skipAngles) {
     const leaves = []
     const isPrimitiveCast = (i) => T[i].text === '(' && T[i + 1] && /^(int|long|double|float|short|byte|char|boolean)$/.test(T[i + 1].text) && (pair[i] === i + 2 || T[i + 2].text === '[') && pair[i] + 1 < to
@@ -118,13 +118,27 @@
       if (isPrimitiveCast(a)) return () => ({ ...plain(T[a + 1].text), dims: (pair[a] - a - 2) / 2 })
       if (T[a].text === '(' && pair[a] === b - 1) return read(a + 1, b - 1)
       if (b - a === 1 && literal(T[a]) !== undefined) return () => literal(T[a])
+      if (T[a].text === 'Math' && b - a > 5 && /^(max|min|abs)$/.test(T[a + 2].text) && T[a + 3].text === '(' && pair[a + 3] === b - 1) {
+        // 받은 값들 가운데 가장 넓은 종류를 돌려준다.
+        const values = []
+        let start = a + 4
+        for (let i = start; i < b; i++) {
+          if (pair[i] > i) i = pair[i]
+          else if (T[i].text === ',' || i === b - 1) {
+            values.push(read(start, i))
+            start = i + 1
+          }
+        }
+        return (types) => numeric(values.map((p) => p(types)))
+      }
       const n = leaves.push([a, b]) - 1
       return (types) => types[n] || null
     }
 
     const type = read(from, to)
     const isCast = T[from].text === '(' && pair[from] < to - 1 && T[pair[from] + 1].type !== 'op'
-    return { leaves, type, operators: operatorsIn(from, to).map((i) => T[i].text), isCast: isCast || isPrimitiveCast(from) }
+    const operatorsAt = operatorsIn(from, to)
+    return { leaves, type, operatorsAt, operators: operatorsAt.map((i) => T[i].text), isCast: isCast || isPrimitiveCast(from) }
   }
 
   const api = { plan, primitive }

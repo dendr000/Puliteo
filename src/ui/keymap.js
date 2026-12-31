@@ -20,6 +20,7 @@
     { id: 'commentLine', label: '줄 주석 토글', group: '편집', key: '', fixed: 'Ctrl+/' },
     { id: 'quickFix', label: '빠른 수정 (Java)', group: '편집', key: '', fixed: 'Ctrl+.', also: 'Alt+Enter' },
     { id: 'renameSymbol', label: '이름 바꾸기 (Java)', group: '편집', key: '', fixed: 'F2', also: 'Shift+F6' },
+    { id: 'extractVariable', label: '변수로 빼기 (Java)', group: '편집', key: '', also: 'Ctrl+Alt+V' },
     { id: 'generate', label: '코드 만들기 (Java)', group: '편집', key: '', also: 'Alt+Insert' },
     { id: 'goToDefinition', label: '정의로 가기 (Java)', group: '이동', key: '', fixed: 'F12', also: 'Ctrl+B' },
     { id: 'findUsages', label: '쓰인 곳 찾기 (Java)', group: '이동', key: '', fixed: 'Shift+F12', also: 'Alt+F7' },

@@ -248,6 +248,28 @@
       flash(result.edits.length > 0 ? `들여쓰기를 맞췄습니다 (${result.edits.length}줄)` : '들여쓰기가 이미 맞습니다')
     }
 
+    // 계산한 편집들을 되돌리기 한 번으로 넣고 커서를 옮긴다. result: { edits: [{ from, to, text }], cursor }
+    function putEdits(result) {
+      const at = (offset) => model.getPositionAt(offset)
+      editor.pushUndoStop()
+      editor.executeEdits('java', result.edits.map((e) => ({ range: monaco.Range.fromPositions(at(e.from), at(e.to)), text: e.text })))
+      editor.pushUndoStop()
+      editor.setPosition(at(result.cursor))
+      editor.revealPositionInCenterIfOutsideViewport(at(result.cursor))
+    }
+
+    // 변수로 빼기: 고른 식을 앞 줄의 새 변수로 옮기고, 이름을 바로 고칠 수 있게 이름 바꾸기 칸을 연다.
+    function extractVariable() {
+      if (!current || !model) return
+      if (current.file.language !== 'java') return notice('이 기능은 Java 에서만 됩니다')
+      const picked = editor.getSelection()
+      const result = window.javaExtract.extractAt(model.getValue(), model.getOffsetAt(picked.getStartPosition()), model.getOffsetAt(picked.getEndPosition()))
+      if (!result.ok) return notice(result.reason)
+      putEdits(result)
+      editor.focus()
+      editor.trigger('menu', 'editor.action.rename', null)
+    }
+
     // 코드 만들기: 커서가 든 클래스에 넣을 것을 고르게 하고 넣는다.
     async function generate() {
       if (!current || !model) return
@@ -263,12 +285,7 @@
       if (!id) return
       const result = window.javaGenerate.generateAt(...place(), id, target.getOptions().tabSize)
       if (!result.ok) return notice(result.reason)
-      const at = (offset) => target.getPositionAt(offset)
-      editor.pushUndoStop()
-      editor.executeEdits('generate', result.edits.map((e) => ({ range: monaco.Range.fromPositions(at(e.from), at(e.to)), text: e.text })))
-      editor.pushUndoStop()
-      editor.setPosition(at(result.cursor))
-      editor.revealPositionInCenterIfOutsideViewport(at(result.cursor))
+      putEdits(result)
       flash(`코드를 넣었습니다: ${result.label}`)
     }
 
@@ -588,6 +605,7 @@
       copyAll,
       reindent,
       generate,
+      extractVariable,
       restore,
       get isOpen() {
         return current !== null
