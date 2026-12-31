@@ -172,7 +172,7 @@
     return { labels: signatures.map((s) => s.label), doc: signatures[0].doc, line: a.tokens[i].line, column: a.tokens[i].column, length: a.tokens[i].text.length }
   }
 
-  const api = { membersAt, callAt, methodInfoAt }
+  const api = { membersAt, callAt, methodInfoAt, closeOpen, analyzeFirst, skipAngles }
   if (node) module.exports = api
   else root.javaCursor = api
 })(typeof window !== 'undefined' ? window : globalThis)

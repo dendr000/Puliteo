@@ -101,6 +101,8 @@ Puliteo/
     ui/java-rename.js     이름 바꾸기·정의 찾기·메서드 목록 계산(순수 함수)
     ui/java-navigation.js 위 기능을 Monaco 에 연결(F2, F12, Ctrl+Shift+O)
     ui/java-cursor.js     커서 자리의 제안 목록·인수·메서드 설명 찾기(순수 함수)
+    ui/java-expression-type.js 계산식(a + b 등)의 종류 구하기(순수 함수)
+    ui/java-postfix.js    식 뒤에 붙이는 단축 입력(x.sout 등) 계산(순수 함수)
     ui/java-signature-help.js 인수 안내와 메서드 설명을 Monaco 에 연결
     ui/model-cache.js     최근 파일의 되돌리기 기록과 커서 자리 기억
     ui/java-imports.js    빠진 import 를 넣을 자리와 글자 계산(순수 함수)
@@ -139,6 +141,7 @@ Puliteo/
     run-service-script.test.js  Python·JS 실행(실제 실행)
     monaco-korean.test.js   편집기 한국어 번역 복사와 불러오기
     java-cursor.test.js     이어 쓰는 자동 완성, 인수 안내, 타입 표와 제안 목록을 실제 JDK 와 대조
+    java-postfix.test.js    뒤에 붙이는 단축 입력으로 만든 코드를 실제로 컴파일, 계산식의 종류를 Java 와 대조
     java-rename.test.js     이름을 바꾼 코드를 실제로 컴파일·실행해 비교, 정의 찾기, 메서드 목록
     fixtures/java-rename/   위 시험에 쓰는 지어낸 Java 코드
     reindent.test.js        들여쓰기 정리

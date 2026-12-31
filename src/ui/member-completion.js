@@ -73,6 +73,25 @@
     }))
   }
 
+  // 식 뒤에 붙이는 단축 입력(Java 의 x.sout 등). 앞의 식은 지우고, 치던 낱말 자리에 식을 감싼 코드를 넣는다.
+  function postfixSuggestions(monaco, model, position, word, importEdits) {
+    const offset = model.getOffsetAt(position)
+    const wordStart = offset - word.word.length
+    const erase = (from, to) => ({ range: monaco.Range.fromPositions(model.getPositionAt(from), model.getPositionAt(to)), text: '' })
+    return window.javaPostfix.postfixAt(model.getValue(), wordStart, offset).map((item) => ({
+      label: item.label,
+      kind: monaco.languages.CompletionItemKind.Snippet,
+      detail: item.detail,
+      insertText: item.body,
+      insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+      additionalTextEdits: [erase(item.from, wordStart), ...(item.to > offset ? [erase(offset, item.to)] : []), ...(importEdits(window.javaImports.classNamesIn(item.body)) || [])],
+      // 진짜 메서드보다 아래에 둔다. 공백은 list.for 에서 for 가 forEach 를 앞지르지 않게 한다(글자 수가 같은 일치의 가점을 없앤다).
+      sortText: '9' + item.label,
+      filterText: item.label + ' ',
+      range: { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: word.startColumn, endColumn: word.endColumn },
+    }))
+  }
+
   // importEditsFor(model, position): (클래스 이름들) => 함께 넣을 import 편집 목록 또는 undefined
   // isChainOn(): 환경 설정의 "이어 쓰는 자동 완성"(Java 의 list.get(0). 같은 식)
   function registerMemberCompletion(monaco, importEditsFor, isChainOn) {
@@ -117,6 +136,7 @@
             ? window.javaCursor.membersAt(model.getValue(), offset - word.word.length, offset, receiver)
             : window.memberData.membersFor(language, model.getValue(), receiver, offset)
           const range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: word.startColumn, endColumn: word.endColumn }
+          const postfix = chain ? postfixSuggestions(monaco, model, position, word, importEdits) : []
           return {
             suggestions: members.map((item) => ({
               label: item.name,
@@ -130,7 +150,7 @@
               // 속성(length 등)을 메서드보다 먼저 보여 준다.
               sortText: (item.params === null ? '0' : '1') + item.name,
               range,
-            })),
+            })).concat(postfix),
           }
         },
       })
