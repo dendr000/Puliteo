@@ -5,6 +5,7 @@
   const node = typeof module !== 'undefined' && module.exports
   const { tokenize } = node ? require('./code-tokens') : root.codeTokens
   const { KEYWORDS, PRIMS } = node ? require('./java-scope') : root.javaScope
+  const { returnType, fieldType } = node ? require('./java-chain-types') : root.javaChainTypes
 
   const words = (text) => new Set(text.split(' '))
   const MODIFIERS = words('public private protected static final abstract synchronized default native transient volatile strictfp sealed')
@@ -21,11 +22,23 @@
 
   const external = (name, args, dims) => ({ name, args: args || [], dims: dims || 0, cls: null })
   const ofClass = (cls) => ({ name: cls.name, args: [], dims: 0, cls })
-  const element = (type) => (!type ? null : type.dims > 0 ? { ...type, dims: type.dims - 1 } : !type.cls && type.args.length === 1 ? type.args[0] : null)
+  const asClassName = (type) => type && { ...type, isStatic: true } // 값이 아니라 클래스 이름 자체(Math., Person.)
+  const element = (type) => (!type || type.name === '?' ? null : type.dims > 0 ? { ...type, dims: type.dims - 1 } : !type.cls && type.args.length === 1 ? type.args[0] : null)
+
+  // from~to 번 토큰을 읽기 좋은 글로: 'Map<String, Integer> m'
+  function textOf(tokens, from, to) {
+    let out = ''
+    for (let i = from; i < to; i++) {
+      const [previous, t] = [i > from ? tokens[i - 1] : null, tokens[i]]
+      out += (previous && (previous.text === ',' || (previous.type === 'word' && t.type === 'word') || (/^[>\].]$/.test(previous.text) && t.type === 'word' && previous.column + 1 !== t.column) || (previous.line === t.line && previous.column + previous.text.length < t.column)) ? ' ' : '') + t.text
+    }
+    return out
+  }
 
   // 반환: { tokens, symbols, bound, unknown, duplicates, classes } 또는 { errorLine }(괄호 짝·따옴표가 안 맞음)
   //   tokens: [{ type, text, line, column }] (주석 제외, 줄·칸은 0부터)
   //   symbols: [{ kind, name, token(선언 자리 번호), refs(쓰인 자리 번호들), owner, ... }]
+  //   pair[번호]: 짝이 되는 괄호의 번호, receivers: 점 뒤 이름의 번호 -> 점 앞 식의 타입(모르면 null)
   //   bound[번호]: 그 자리가 가리키는 선언, unknown: [{ token, member }] 무엇인지 모르는 자리
   function analyze(source) {
     const read = tokenize(source.replace(/\r\n/g, '\n'), 'java')
@@ -50,6 +63,7 @@
     const symbols = []
     const bound = new Array(T.length).fill(null)
     const unknown = []
+    const receivers = new Map()
     const classes = []
     let duplicates = 0
 
@@ -754,11 +768,11 @@
         if (typed.length > 0) for (const p of typed) declare(inner, p.nameAt, 'parameter', isVar(p.read) ? null : useType(p.read, inner))
         else {
           let n = 0
-          for (let k = i + 1; k < pair[i]; k++) if (isIdent(k)) declare(inner, k, 'parameter', lambdaParameter(expected, n++))
+          for (let k = i + 1; k < pair[i]; k++) if (isIdent(k)) declare(inner, k, 'parameter', lambdaParameter(expected, n++), { lambda: true })
         }
       } else {
         arrow = i + 1
-        declare(inner, i, 'parameter', lambdaParameter(expected, 0))
+        declare(inner, i, 'parameter', lambdaParameter(expected, 0), { lambda: true })
       }
       if (is(arrow + 1, '{')) {
         block(arrow + 1, inner)
@@ -814,10 +828,10 @@
       const type = findType(scope, t.text)
       if (type) {
         bind(i, type)
-        return chain(i + 1, type.cls ? ofClass(type.cls) : null, scope, expected)
+        return chain(i + 1, type.cls ? asClassName(ofClass(type.cls)) : null, scope, expected)
       }
       unsure(i, false)
-      return chain(i + 1, external(t.text, [], 0), scope, expected)
+      return chain(i + 1, asClassName(external(t.text)), scope, expected)
     }
 
     // 메서드 부르기. 같은 이름이 여럿이면 인수 개수로 고르고, 그래도 여럿이면 첫 번째로 둔다(이름 바꾸기는 어차피 거절한다).
@@ -878,7 +892,10 @@
           let k = i + 1
           if (is(k, '<')) while (k < T.length && !is(k++, '>'));
           if (is(k, 'new')) return creation(k, scope, expected)
-          if (is(k, 'this')) i = k + 1
+          if (is(k, 'this')) {
+            type = type && { ...type, isStatic: false }
+            i = k + 1
+          }
           else if (is(k, 'class') || is(k, 'super')) {
             type = external('?')
             i = k + 1
@@ -897,26 +914,32 @@
     // 점 뒤의 이름을 연결한다. 반환: 필드의 타입
     function member(i, type, isMethod) {
       const name = T[i].text
+      receivers.set(i, type)
       if (!type) {
         unsure(i, true)
         return null
       }
-      if (type.dims > 0 || !type.cls) return null
+      if (type.dims > 0) return !isMethod && name === 'length' ? external('int') : null
+      if (!type.cls) return isMethod ? null : fieldType(type, name)
       const found = isMethod ? (methodsOf(type.cls, name) || [])[0] || fieldOf(type.cls, name) : fieldOf(type.cls, name) || typeOf(type.cls, name)
       if (!found) return null
       bind(i, found)
-      return found.kind === 'type' ? ofClass(found.cls) : found.type
+      return found.kind === 'type' ? asClassName(ofClass(found.cls)) : found.type
     }
 
     function memberCall(i, type, scope, expected) {
       const name = T[i].text
+      receivers.set(i, type)
       if (type && type.cls && type.dims === 0) {
         const methods = methodsOf(type.cls, name)
         if (methods) return call(i, methods, scope)
         const component = fieldOf(type.cls, name)
         if (component && component.kind === 'component') bind(i, component) // record 의 x()
         callArguments(i + 1, scope)
-        return component && component.kind === 'component' ? component.type : null
+        if (component && component.kind === 'component') return component.type
+        if (type.cls.kind === 'enum' && name === 'values') return { ...ofClass(type.cls), dims: 1 }
+        if (type.cls.kind === 'enum' && name === 'valueOf') return ofClass(type.cls)
+        return returnType(external(type.cls.kind === 'enum' && name === 'name' ? 'String' : '', []), name === 'name' ? 'toString' : name) || null
       }
       if (!type) unsure(i, true)
       const known = type && type.dims === 0 ? type : null
@@ -932,16 +955,17 @@
       } else if (known && (known.name === 'Collections' || known.name === 'Arrays') && known.args.length === 0) {
         // Collections.sort(list, (a, b) -> ...): 첫 인수의 원소 타입
         const first = argumentEnd(i + 2, pair[i + 1])
-        const item = element(expression(i + 2, first, scope, null, true))
+        const list = expression(i + 2, first, scope, null, true)
+        const item = element(list)
         for (let k = first + 1; k < pair[i + 1]; ) {
           const stop = argumentEnd(k, pair[i + 1])
           expression(k, stop, scope, item ? { ...external('Comparator', [item]), lambda: [item, item] } : null, true)
           k = stop + 1
         }
-        return name === 'stream' || name === 'asList' ? (item && name === 'stream' ? external('Stream', [item]) : null) : name === 'max' || name === 'min' ? item : null
+        return utilityType(name, list, item)
       } else if (known && known.args.length === 1) {
         const item = known.args[0]
-        hint = item ? [item] : null
+        hint = item && name !== 'toArray' ? [item] : null // toArray(n -> ...) 의 n 은 원소가 아니라 개수
         if (known.name === 'Comparator') result = known
         else if (/^mapTo(Int|Long|Double)$/.test(name)) result = external('?') // 숫자 스트림: 뒤의 sum() 등은 자바의 것
         else if (item && SAME.has(name) && !(name === 'peek' && known.name !== 'Stream')) result = external(/tream$/.test(name) ? 'Stream' : known.name, [item])
@@ -950,11 +974,31 @@
         if (name === 'forEach') hint = known.args
         else if (known.name === 'Entry') result = name === 'getKey' ? known.args[0] : name === 'getValue' ? known.args[1] : null
         else if (MAP_VALUE.has(name)) result = known.args[1]
-        else if (name === 'values') result = known.args[1] && external('Collection', [known.args[1]])
-        else if (name === 'keySet') result = known.args[0] && external('Set', [known.args[0]])
       }
+      const listed = known && name === 'collect' ? collected(i + 2, known.args[0]) : known && returnType(known, name)
+      if (listed !== undefined) result = listed
       callArguments(i + 1, scope, () => (hint ? { ...external('Comparator', [hint[0]]), lambda: hint } : null))
       return result
+    }
+
+    // Arrays.이름(...)·Collections.이름(...) 의 결과. list: 첫 인수의 타입, item: 그 원소의 타입
+    function utilityType(name, list, item) {
+      if (name === 'max' || name === 'min') return item
+      if (name === 'stream' && item) {
+        const numbers = { int: 'IntStream', long: 'LongStream', double: 'DoubleStream' }
+        return item.dims === 0 && Object.hasOwn(numbers, item.name) ? external(numbers[item.name]) : external('Stream', [item])
+      }
+      if (name === 'asList') return external('List', [list && list.dims > 0 && !PRIMS.has(item && item.name) ? item : null])
+      if (name === 'copyOf' || name === 'copyOfRange' || name === 'unmodifiableList') return list
+      return name === 'toString' || name === 'deepToString' ? external('String') : null
+    }
+
+    // stream.collect(Collectors.toList()) 처럼 뻔한 것만 안다. i: 괄호 안 첫 자리
+    function collected(i, item) {
+      if (!is(i, 'Collectors') || !is(i + 1, '.') || !is(i + 3, '(') || !is(pair[i + 3] + 1, ')')) return null
+      const name = T[i + 2].text
+      if (name === 'joining') return external('String')
+      return name === 'toList' ? external('List', [item || null]) : name === 'toSet' ? external('Set', [item || null]) : null
     }
 
     // ---- 파일 전체 ----
@@ -978,10 +1022,10 @@
     for (const cls of tops) linkMembers(cls)
     for (const cls of tops) walkClass(cls)
     for (const s of symbols) s.refs.sort((a, b) => a - b)
-    return { tokens: T, symbols, bound, unknown, duplicates, classes }
+    return { tokens: T, pair, symbols, bound, receivers, unknown, duplicates, classes }
   }
 
-  const api = { analyze }
+  const api = { analyze, textOf }
   if (node) module.exports = api
   else root.javaSymbols = api
 })(typeof window !== 'undefined' ? window : globalThis)

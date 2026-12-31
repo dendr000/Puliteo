@@ -74,7 +74,8 @@
   }
 
   // importEditsFor(model, position): (클래스 이름들) => 함께 넣을 import 편집 목록 또는 undefined
-  function registerMemberCompletion(monaco, importEditsFor) {
+  // isChainOn(): 환경 설정의 "이어 쓰는 자동 완성"(Java 의 list.get(0). 같은 식)
+  function registerMemberCompletion(monaco, importEditsFor, isChainOn) {
     if (registered) return
     registered = true
     const asSnippet = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet
@@ -110,7 +111,11 @@
           if (context && context.triggerCharacter === ' ') return { suggestions: [] }
           if (!before.endsWith('.')) return { suggestions: wordSuggestions(monaco, model, position, word, language, importEdits) }
           const receiver = window.memberData.receiverOf(before.slice(0, -1))
-          const members = window.memberData.membersFor(language, model.getValue(), receiver, model.getOffsetAt(position))
+          const offset = model.getOffsetAt(position)
+          const chain = language === 'java' && isChainOn()
+          const members = chain
+            ? window.javaCursor.membersAt(model.getValue(), offset - word.word.length, offset, receiver)
+            : window.memberData.membersFor(language, model.getValue(), receiver, offset)
           const range = { startLineNumber: position.lineNumber, endLineNumber: position.lineNumber, startColumn: word.startColumn, endColumn: word.endColumn }
           return {
             suggestions: members.map((item) => ({
@@ -120,6 +125,8 @@
               // 메서드는 괄호까지 넣고 괄호 안으로 커서를 옮긴다. 속성(length 등)은 이름만.
               insertText: item.params === null ? item.name : item.name + '(' + item.params + ')$0',
               insertTextRules: asSnippet,
+              // 괄호 안을 채우는 동안 인수 안내를 띄운다.
+              command: chain && item.params ? { id: 'editor.action.triggerParameterHints', title: '' } : undefined,
               // 속성(length 등)을 메서드보다 먼저 보여 준다.
               sortText: (item.params === null ? '0' : '1') + item.name,
               range,

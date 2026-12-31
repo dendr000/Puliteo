@@ -4,6 +4,7 @@
 // 항목: [이름, 설명, 괄호 안 자리표시(없으면 '' = 빈 괄호, null = 괄호 없는 속성)]
 (function (root) {
   const jc = typeof module !== 'undefined' && module.exports ? require('./java-classes') : root.javaClasses
+  const unique = (list) => list.filter((x, i) => list.findIndex((y) => y.name === x.name) === i)
   const m = (name, detail, params) => ({ name, detail, params: params === undefined ? '' : params })
 
   const STRING = [
@@ -42,7 +43,18 @@
     m('add', '추가', '${1:x}'), m('contains', '포함하는가', '${1:x}'), m('remove', '지우기', '${1:x}'), m('size', '개수'), m('isEmpty', '비었는가'),
     m('clear', '모두 지우기'), m('addAll', '모두 추가', '${1:other}'), m('retainAll', '교집합만 남기기', '${1:other}'), m('iterator', '반복자'),
     m('first', '가장 작은 값(TreeSet)'), m('last', '가장 큰 값(TreeSet)'),
+    m('forEach', '반복', '${1:x -> }'), m('stream', '스트림'),
   ]
+  // map.values() 의 결과. 위치로 꺼내거나 정렬할 수 없다.
+  const COLLECTION = LIST.filter((x) => ['add', 'remove', 'size', 'isEmpty', 'contains', 'clear', 'addAll', 'forEach', 'stream', 'toArray', 'iterator'].includes(x.name))
+  const STREAM_COMMON = [m('filter', '조건에 맞는 것만', '${1:x -> }'), m('sorted', '정렬'), m('distinct', '중복 빼기'), m('limit', '앞에서 n개만', '${1:n}'), m('count', '개수'), m('max', '가장 큰 값', ''), m('min', '가장 작은 값', ''), m('anyMatch', '하나라도 맞는가', '${1:x -> }'), m('allMatch', '모두 맞는가', '${1:x -> }'), m('toArray', '배열로'), m('forEach', '하나씩 하기', '${1:x -> }')]
+  const STREAM = [
+    ...STREAM_COMMON.filter((x) => x.name !== 'max' && x.name !== 'min'), m('max', '가장 큰 값', '${1:비교 방법}'), m('min', '가장 작은 값', '${1:비교 방법}'),
+    m('map', '하나씩 바꾸기', '${1:x -> }'), m('mapToInt', 'int 로 바꾸기', '${1:x -> }'), m('toList', '리스트로'), m('collect', '모으기', '${1:Collectors.toList()}'),
+  ]
+  const NUMBER_STREAM = [...STREAM_COMMON, m('map', '하나씩 바꾸기', '${1:x -> }'), m('mapToObj', '객체로 바꾸기', '${1:x -> }'), m('sum', '합'), m('average', '평균'), m('boxed', 'Integer 같은 객체로')]
+  const ENTRY = [m('getKey', '키'), m('getValue', '값'), m('setValue', '값 바꾸기', '${1:value}')]
+  const optional = (get) => [m(get, '값 꺼내기'), m('orElse', '없으면 기본값', '${1:def}'), m('isPresent', '값이 있는가'), m('ifPresent', '있으면 하기', '${1:x -> }')]
   const DEQUE = [
     m('add', '추가', '${1:x}'), m('offer', '추가', '${1:x}'), m('poll', '꺼내기(없으면 null)'), m('peek', '맨 앞 보기'), m('push', '스택에 넣기', '${1:x}'),
     m('pop', '스택에서 꺼내기'), m('addFirst', '앞에 넣기', '${1:x}'), m('addLast', '뒤에 넣기', '${1:x}'), m('pollFirst', '앞에서 꺼내기'),
@@ -86,12 +98,14 @@
   // 변수 타입(제네릭 제외한 이름) -> 목록
   const BY_TYPE = {
     String: STRING, Scanner: SCANNER, StringBuilder: BUILDER, StringBuffer: BUILDER,
-    List: LIST, ArrayList: LIST, LinkedList: [...LIST, ...DEQUE], Collection: LIST, Vector: LIST,
+    List: LIST, ArrayList: LIST, LinkedList: unique([...LIST, ...DEQUE]), Collection: COLLECTION, Vector: LIST,
     Map: MAP, HashMap: MAP, TreeMap: MAP, LinkedHashMap: MAP,
     Set: SET, HashSet: SET, TreeSet: SET, LinkedHashSet: SET,
-    Deque: DEQUE, ArrayDeque: DEQUE, Queue: DEQUE, Stack: [...DEQUE, ...LIST], PriorityQueue: DEQUE,
+    Deque: DEQUE, ArrayDeque: DEQUE, Queue: DEQUE, Stack: unique([...LIST, ...['push', 'pop', 'peek'].map((n) => DEQUE.find((x) => x.name === n))]), PriorityQueue: DEQUE,
     PrintStream: PRINT,
     Random: RANDOM, BufferedReader: READER, StringTokenizer: TOKENIZER, Integer: INTEGER_OBJ, Long: INTEGER_OBJ, Double: INTEGER_OBJ, Iterator: ITERATOR,
+    Stream: STREAM, IntStream: NUMBER_STREAM, LongStream: NUMBER_STREAM, DoubleStream: NUMBER_STREAM, Entry: ENTRY,
+    Optional: optional('get'), OptionalInt: optional('getAsInt'), OptionalLong: optional('getAsLong'), OptionalDouble: optional('getAsDouble'),
   }
   // 변수가 아니라 클래스 이름 자체에 붙는 것(static)
   const STATIC = { Math: MATH, Integer: INTEGER, Long: INTEGER, Double: INTEGER, Arrays: ARRAYS, Collections: COLLECTIONS, System: SYSTEM, String: STRING, Character: CHARACTER, Objects: OBJECTS, 'System.out': PRINT, 'System.err': PRINT }
@@ -207,6 +221,19 @@
 
   const PRIMITIVES = ['int', 'long', 'double', 'float', 'short', 'byte', 'char', 'boolean']
 
+  // 분석으로 알아낸 타입({ name, args, dims, cls, isStatic })의 목록. 모르는 타입이면 null.
+  function membersOfType(type, classes) {
+    if (type.dims > 0) return ARRAY
+    if (type.cls) {
+      const cls = classes.find((c) => c.name === type.name)
+      return cls ? userMembers(cls, Boolean(type.isStatic)) : null
+    }
+    if (type.name === '?') return null
+    if (type.isStatic) return Object.hasOwn(STATIC, type.name) ? STATIC[type.name] : null
+    if (PRIMITIVES.includes(type.name)) return []
+    return Object.hasOwn(BY_TYPE, type.name) ? BY_TYPE[type.name] : OBJECT
+  }
+
   function membersFor(language, source, receiver, offset) {
     if (!receiver) return []
     if (language === 'java') {
@@ -282,7 +309,7 @@
     return new RegExp('\\b' + IDENT + '(?:<[^;=()]*>)?(?:\\[\\s*\\])*\\s+' + name.replace(/[$.]/g, '\\$&') + '\\s*[=;,)]').test(source)
   }
 
-  const api = { inferJavaType, inferScriptKind, callResultType, receiverOf, membersFor, BY_TYPE, STATIC }
+  const api = { inferJavaType, inferScriptKind, callResultType, receiverOf, membersFor, membersOfType, BY_TYPE, STATIC }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else root.memberData = api
 })(typeof window !== 'undefined' ? window : globalThis)

@@ -1,7 +1,7 @@
 # 편집기 보조 기능 — 계획서
 
 - 작성: 2026-12-31 02:14 (KST)
-- 상태: 진행 중 (M1~M6·M8 완료, 남은 것은 M7)
+- 상태: 완료 (M1~M8)
 - 관련 버전: 1.34.0 ~ 1.41.0 (예정)
 - 상위 문서: [00-master-plan.md](00-master-plan.md)
 
@@ -159,7 +159,7 @@
 | M4 | `src/ui/model-cache.js` | `editor-pane.js` |
 | M5 | `src/ui/reindent.js`, `src/ui/code-tokens.js` | `keymap.js`, 메뉴 연결 |
 | M6 | `src/ui/java-symbols.js`, `src/ui/java-rename.js`, `src/ui/java-navigation.js` | `java-scope.js`, `keymap.js` |
-| M7 | `src/ui/java-chain-types.js`, `src/ui/java-signature-help.js` | `member-data.js`, `member-completion.js`, 설정 두 파일 |
+| M7 | `src/ui/java-chain-types.js`, `src/ui/java-cursor.js`, `src/ui/java-signature-help.js` | `java-symbols.js`, `member-data.js`, `member-completion.js`, 설정 두 파일 |
 | M8 | - | `scripts/vendor-monaco.js`, `monaco-loader.js` |
 
 `editor-pane.js` 는 이미 464줄이라 새 기능은 별도 파일에 두고 연결만 한다. 새 화면 파일은 `src/index.html` 에도 등록한다.
@@ -176,7 +176,7 @@
 | M4 커서·되돌리기 기억 | 완료 | 1.37.0 | 중 | 다른 문제에 다녀와도 커서 유지, `Ctrl+Z` 동작. 밖에서 바뀐 파일은 새 내용이 보임 |
 | M5 들여쓰기 정리 | 완료 | 1.38.0 | 중 | 앞 공백 말고 바뀐 글자 0개. 두 번 해도 결과가 같음 |
 | M6 정의·이름 바꾸기·구조 목록 | 완료 | 1.40.0 | 대 | 이름을 바꾼 가짜 코드가 모두 컴파일되고 출력이 전과 같음 |
-| M7 이어 쓰는 완성·인수 안내 | 예정 | 1.41.0 | 대 | 3장의 제안 없음 세 가지가 모두 나옴. 모르는 타입에는 틀린 제안이 없음 |
+| M7 이어 쓰는 완성·인수 안내 | 완료 | 1.41.0 | 대 | 3장의 제안 없음 세 가지가 모두 나옴. 모르는 타입에는 틀린 제안이 없음 |
 | M8 한국어 메뉴·마무리 | 완료 | 1.39.0 | 소 | 오른쪽 클릭 메뉴와 `F1` 목록이 한국어. 문서와 화면 그림 갱신 |
 
 exe 재빌드는 눈으로 확인할 것이 모이는 **M2, M5, M8** 뒤에 한다. 중간에 쓰고 싶으면 그때 요청한다.
@@ -234,3 +234,4 @@ exe 재빌드는 눈으로 확인할 것이 모이는 **M2, M5, M8** 뒤에 한�
 - 2026-12-31: M5 완료. 이 저장소의 JavaScript 파일은 정리해도 한 줄도 바뀌지 않음(시험으로 고정). 1만 줄에 약 25ms. 빈 줄의 공백은 시작 코드에서 커서를 둘 자리라 건드리지 않음
 - 2026-12-31: M8 을 M6·M7 보다 먼저 완료(작고 매번 보이는 부분이라서). 번역 파일을 먼저 불러오면 한국어로 바뀜을 확인함. 버전은 순서대로 1.39.0 을 씀(M6·M7 은 그다음 번호)
 - 2026-12-31: M6 완료. `F12` 는 정의를 찾는 코드를 등록하면 켜짐을 확인함. 지어낸 코드 두 개의 이름을 하나씩 바꿔 모두 컴파일됨, 모두 바꿔도 출력이 같음. 계획과 다른 점: `java-scope.js` 를 넓히는 대신 선언을 하나하나 구분하는 `java-symbols.js` 를 새로 만들고, 계산은 `java-rename.js` 로 나눔. 바꾼 뒤 코드를 다시 분석해 가리키는 것이 달라지면 거절함
+- 2026-12-31: M7 완료. 3장의 세 가지가 모두 나옴. 반환 타입 표는 실제 JDK 의 메서드와 대조하는 시험을 둠. 계획과 다른 점: M6 의 분석(`java-symbols.js`)이 이미 식의 타입을 따라가므로 새로 만들지 않고 표만 붙임. 스트림 목록에 `limit` `max` `min` `average` `boxed` `mapToObj` `anyMatch` `allMatch` `toArray` 를 더함. 람다 변수는 `List<Node>` 의 `sort` 처럼 선언만으로 종류가 정해질 때만 보여 줌

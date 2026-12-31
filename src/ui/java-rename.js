@@ -3,7 +3,7 @@
 // 확실하지 않으면 바꾸지 않고 이유를 돌려준다.
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports
-  const { analyze } = node ? require('./java-symbols') : root.javaSymbols
+  const { analyze, textOf } = node ? require('./java-symbols') : root.javaSymbols
   const { KEYWORDS } = node ? require('./java-scope') : root.javaScope
   const { KNOWN } = node ? require('./java-diagnostics') : root.javaDiagnostics
 
@@ -116,23 +116,7 @@
     const a = analyze(source)
     if (!a.tokens) return []
     const endOf = (i) => ({ line: a.tokens[i].endLine, column: a.tokens[i].column + a.tokens[i].text.length })
-    const text = (from, to) => {
-      let out = ''
-      for (let i = from; i < to; i++) {
-        const [previous, t] = [i > from ? a.tokens[i - 1] : null, a.tokens[i]]
-        out += (previous && (previous.text === ',' || (previous.type === 'word' && t.type === 'word') || (/^[>\].]$/.test(previous.text) && t.type === 'word' && previous.column + 1 !== t.column) || (previous.line === t.line && previous.column + previous.text.length < t.column)) ? ' ' : '') + t.text
-      }
-      return out
-    }
-    const pairEnd = (paren) => {
-      let depth = 0
-      for (let i = paren; i < a.tokens.length; i++) {
-        if (a.tokens[i].type !== 'op') continue
-        if (a.tokens[i].text === '(') depth++
-        else if (a.tokens[i].text === ')' && --depth === 0) return i
-      }
-      return paren
-    }
+    const text = (from, to) => textOf(a.tokens, from, to)
     const item = (cls) => ({
       name: cls.name,
       detail: '',
@@ -143,7 +127,7 @@
         if (m.kind === 'type') return [item(m.cls)]
         if (m.kind === 'field') return m.names.map((d) => ({ name: a.tokens[d.at].text, detail: text(m.read.path[0], m.read.next), kind: 'field', range: rangeOf(a.tokens[d.at]), end: endOf(d.at), children: [] }))
         if (m.kind !== 'method' && m.kind !== 'constructor') return []
-        const signature = m.paren >= 0 ? text(m.paren, pairEnd(m.paren) + 1) : ''
+        const signature = m.paren >= 0 ? text(m.paren, a.pair[m.paren] + 1) : ''
         return [{ name: a.tokens[m.at].text + signature, detail: m.read ? text(m.read.path[0], m.read.next) : '', kind: m.kind, range: rangeOf(a.tokens[m.at]), end: endOf(Math.min(m.end, a.tokens.length - 1)), children: [] }]
       }),
     })

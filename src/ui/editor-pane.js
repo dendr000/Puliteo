@@ -297,7 +297,9 @@
       }
       const importEditsFor = window.javaEditorFeatures.createImportEdits(monaco, () => Boolean(options.settings && options.settings.get().autoImport))
       window.registerSnippets(monaco, importEditsFor)
-      window.registerMemberCompletion(monaco, importEditsFor)
+      const isChainOn = () => !options.settings || options.settings.get().chainCompletion
+      window.registerMemberCompletion(monaco, importEditsFor, isChainOn)
+      window.registerJavaSignatureHelp(monaco, isChainOn)
       window.javaQuickFix.registerQuickFix(monaco)
       window.registerJavaNavigation(monaco, notice)
       window.javaEditorFeatures.registerParamHints(monaco)

@@ -36,8 +36,25 @@
 
 - Java: 위쪽 코드에서 `Scanner sc`, `int[] num`, `String s`, `var sb = new StringBuilder()` 같은 선언을 읽어 종류를 짐작합니다. Scanner, String, StringBuilder, 배열, List·Map·Set·Deque, Math, Integer, Arrays, Collections, Character, System.out 을 지원합니다. 종류를 모르면 자주 쓰는 목록을 보여 줍니다.
 - Python, JavaScript: `a = [1, 2]`, `s = input()`, `d = {}`, `new Map()` 같은 대입을 읽어 리스트·문자열·사전·집합·Map 목록을 보여 주고, 모르면 가벼운 공통 목록을 보여 줍니다.
-- 메서드 결과: `sc.nextLine().` 처럼 한 단계 호출 뒤에서는 문자열·배열을 돌려주는 대표 메서드(next, nextLine, substring, trim, split, toCharArray 등)만 종류를 압니다.
-- 한계: 언어 서버가 아니라서 두 단계 이상 이어 쓴 체인이나 필드의 종류는 알지 못합니다.
+- 이어 쓴 식(Java): 아래 "이어 쓰는 자동 완성"을 봅니다.
+
+### 이어 쓰는 자동 완성 (Java)
+
+`list.get(0).`, `s.trim().toLowerCase().`, `nodes.get(0).name.` 처럼 점을 이어 써도 왼쪽부터 결과의 종류를 따라가 알맞은 목록을 보여 줍니다.
+
+- 꺾쇠 안의 종류는 `List<String>`, `Map<String, Integer>` 처럼 선언에 적힌 것만 압니다. `List list` 처럼 안 적었으면 꺼낸 값의 종류를 모릅니다.
+- 스트림은 자주 쓰는 것만 나옵니다: `filter` `map` `mapToInt` `sorted` `distinct` `limit` `sum` `count` `max` `min` `average` `boxed` `toList` `collect` `forEach` 등.
+- `map(...)` 으로 바꾼 뒤의 값처럼 확실하지 않으면 목록을 띄우지 않습니다. 틀린 제안보다 없는 편이 낫기 때문입니다.
+- 같은 이름의 변수가 메서드마다 있으면 지금 쓰는 메서드의 것을 봅니다.
+
+### 인수 안내와 메서드 설명 (Java)
+
+괄호를 열면 `int add(int a, int b)` 같은 메서드 모양이 뜨고, 지금 채우는 칸이 강조됩니다. `Esc` 로 닫습니다. 메서드 이름에 마우스를 올려도 같은 모양이 나옵니다.
+
+- 직접 만든 메서드·생성자와, 점 자동 완성 목록에 있는 표준 메서드만 나옵니다. 모르는 메서드에는 아무것도 뜨지 않습니다.
+- 표준 메서드는 대표 모양 하나만 보여 줍니다. `substring(from)` 처럼 인수 개수가 다른 모양도 쓸 수 있습니다.
+
+환경 설정의 "이어 쓰는 자동 완성"을 끄면 두 기능이 모두 꺼집니다. 도움 없는 시험 환경을 연습할 때 씁니다. `sc.` 처럼 점 하나만 쓴 목록은 그대로 나옵니다.
 
 ### 이름 자동 완성
 
@@ -184,6 +201,7 @@
 - `src/ui/java-classes.js` 내 클래스 필드·메서드 읽기, `src/ui/member-data.js` 점 자동 완성 목록과 종류 짐작, `src/ui/member-completion.js` Monaco 에 등록
 - `src/ui/compile-errors.js` 오류 글자에서 줄·칸·설명 읽기, `src/ui/compile-marks.js` 밑줄로 표시
 - `src/ui/reindent.js` 들여쓰기 계산, `src/ui/code-tokens.js` 코드를 조각으로 나누기
+- `src/ui/java-chain-types.js` 표준 메서드가 돌려주는 타입 표, `src/ui/java-cursor.js` 커서 자리의 목록·인수·설명 찾기, `src/ui/java-signature-help.js` Monaco 에 등록
 - `src/ui/java-symbols.js` 선언과 쓰인 자리 연결, `src/ui/java-rename.js` 이름 바꾸기·정의·목록 계산, `src/ui/java-navigation.js` Monaco 에 등록
 - `src/ui/model-cache.js` 최근 파일의 되돌리기 기록과 커서 자리
 - `src/ui/java-imports.js` import 자리 계산, `src/ui/java-quick-fix.js` 빠른 수정
@@ -193,4 +211,4 @@
 
 ## 시험
 
-`test/solution-files.test.js`(읽기·BOM·경로 조작·저장·충돌·되돌리기, 임시 폴더), `test/snippet-data.test.js`(스니펫 목록 형식: 중복·닫힘·필수 항목), `test/monaco-korean.test.js`(한국어 번역 불러오기), `test/reindent.test.js`(들여쓰기 정리), `test/java-rename.test.js`(이름을 하나씩 바꾼 코드를 실제로 컴파일하고, 모두 바꾼 코드는 실행해 출력 비교), `test/model-cache.test.js`(최근 파일 기억), `test/autosaver.test.js`(가짜 시계로 지연·연속 입력·실패·저장 중 재편집). 편집기 화면은 개발 실행에서 실제 마우스·키 입력으로 확인했습니다(자동 저장, 외부 변경, 충돌, 되돌리기, 복사, 문제 이동 시 저장, 라이트/다크).
+`test/solution-files.test.js`(읽기·BOM·경로 조작·저장·충돌·되돌리기, 임시 폴더), `test/snippet-data.test.js`(스니펫 목록 형식: 중복·닫힘·필수 항목), `test/monaco-korean.test.js`(한국어 번역 불러오기), `test/reindent.test.js`(들여쓰기 정리), `test/java-cursor.test.js`(이어 쓰는 자동 완성·인수 안내, 반환 타입 표를 실제 JDK 와 대조), `test/java-rename.test.js`(이름을 하나씩 바꾼 코드를 실제로 컴파일하고, 모두 바꾼 코드는 실행해 출력 비교), `test/model-cache.test.js`(최근 파일 기억), `test/autosaver.test.js`(가짜 시계로 지연·연속 입력·실패·저장 중 재편집). 편집기 화면은 개발 실행에서 실제 마우스·키 입력으로 확인했습니다(자동 저장, 외부 변경, 충돌, 되돌리기, 복사, 문제 이동 시 저장, 라이트/다크).
