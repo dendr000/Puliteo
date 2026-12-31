@@ -14,8 +14,8 @@ test('저장값이 없으면 기본값', () => {
 })
 
 test('항목별로 검사하고 이상한 값은 기본값으로 되돌린다', () => {
-  assert.deepStrictEqual(sanitize({ fontSize: 99, tabSize: 3, wordWrap: 'yes', minimap: 1, paramHints: 'no' }), DEFAULTS)
-  assert.deepStrictEqual(sanitize({ fontSize: 20, tabSize: 2, wordWrap: true, minimap: true, paramHints: false }), { fontSize: 20, tabSize: 2, wordWrap: true, minimap: true, paramHints: false })
+  assert.deepStrictEqual(sanitize({ fontSize: 99, tabSize: 3, wordWrap: 'yes', minimap: 1, paramHints: 'no', liveCheck: 0 }), DEFAULTS)
+  assert.deepStrictEqual(sanitize({ fontSize: 20, tabSize: 2, wordWrap: true, minimap: true, paramHints: false, liveCheck: false }), { fontSize: 20, tabSize: 2, wordWrap: true, minimap: true, paramHints: false, liveCheck: false })
   assert.strictEqual(sanitize({ fontSize: 15.5 }).fontSize, DEFAULTS.fontSize)
   for (const bad of [null, undefined, 5, 'x', [1]]) assert.deepStrictEqual(sanitize(bad), DEFAULTS)
   // 일부만 맞아도 맞는 항목은 살린다

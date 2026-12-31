@@ -25,6 +25,9 @@ contextBridge.exposeInMainWorld('runnerApi', {
   openCodeBackups: () => ipcRenderer.invoke('files:openBackups'),
   // request.useCases 가 true 면 저장된 케이스를 전부(또는 caseIds 만) 실행한다.
   startRun: (request) => ipcRenderer.invoke('run:start', request),
+  // 자동 컴파일 점검(실행하지 않음). request: { problemId, fileName, source, input }
+  checkCode: (request) => ipcRenderer.invoke('check:start', request),
+  stopCheck: () => ipcRenderer.invoke('check:stop'),
   listCases: (problemId) => ipcRenderer.invoke('cases:list', problemId),
   saveCase: (problemId, item) => ipcRenderer.invoke('cases:save', problemId, item),
   removeCase: (problemId, id) => ipcRenderer.invoke('cases:remove', problemId, id),

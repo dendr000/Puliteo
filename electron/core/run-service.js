@@ -17,6 +17,28 @@ const COMPILE_TIMEOUT_MS = 30000
 // 실시간 입력 실행은 사람이 생각하는 시간이 있으므로 "마지막 입력 뒤" 5분까지 기다린다(그 전에 멈추려면 중지 버튼).
 const INTERACTIVE_IDLE_MS = 5 * 60 * 1000
 
+const TMP_PREFIX = 'ar-run-'
+const STALE_MS = 24 * 60 * 60 * 1000
+
+// 실행·점검 도중 앱이 꺼져 남은 임시 폴더를 치운다(앱을 켤 때 한 번). 이 앱이 만드는 이름 꼴이고 하루가 지난 폴더만 지운다.
+function removeStaleTemp(tmpBase = os.tmpdir(), now = Date.now()) {
+  let entries = []
+  try {
+    entries = fs.readdirSync(tmpBase, { withFileTypes: true })
+  } catch {
+    return
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !/^ar-run-[A-Za-z0-9]{6}$/.test(entry.name)) continue
+    const dir = path.join(tmpBase, entry.name)
+    try {
+      if (now - fs.statSync(dir).mtimeMs > STALE_MS) fs.rmSync(dir, { recursive: true, force: true })
+    } catch {
+      // 다른 프로그램이 쓰는 중이면 다음에 켤 때 다시 시도한다.
+    }
+  }
+}
+
 function prepareFailure(error, message, extra) {
   return { ok: false, phase: 'prepare', error, message, ...extra }
 }
@@ -25,7 +47,7 @@ function prepareFailure(error, message, extra) {
 function createRunService(deps) {
   const tmpBase = deps.tmpBase || os.tmpdir()
 
-  // request: { root, problemId, fileName, mode: 'run' | 'compile', input, timeoutMs, cases?: [{ id, input, expected }] }
+  // request: { root, problemId, fileName, mode: 'run' | 'compile', input, timeoutMs, cases?: [{ id, input, expected }], source? }
   // onEvent: { type: 'phase', phase } | { type: 'output', phase, stream, text }
   //        | { type: 'case-start', index, id } | { type: 'case-done', index, id, result }
   // 반환: { stop(), done: Promise<result> }
@@ -44,7 +66,11 @@ function createRunService(deps) {
     let ranHash = ''
     let sourceName = '' // 오류 메시지에 나오는 파일 이름(Java 는 공개 클래스 이름이라 풀이 파일 이름과 다를 수 있다)
     const done = (async () => {
-      const read = solutionFiles.readSolution(request.root, request.problemId, request.fileName)
+      // source 가 있으면 파일 대신 그 코드를 쓴다(자동 점검: 아직 저장하지 않은 코드).
+      const read =
+        typeof request.source === 'string'
+          ? solutionFiles.acceptSource(request.root, request.problemId, request.fileName, request.source)
+          : solutionFiles.readSolution(request.root, request.problemId, request.fileName)
       if (!read.ok) return prepareFailure(read.error, '풀이 파일을 읽을 수 없습니다 (' + read.error + ')')
       ranHash = codeHash(read.content)
 
@@ -63,7 +89,7 @@ function createRunService(deps) {
 
       let dir
       try {
-        dir = fs.mkdtempSync(path.join(tmpBase, 'ar-run-'))
+        dir = fs.mkdtempSync(path.join(tmpBase, TMP_PREFIX))
       } catch (e) {
         return prepareFailure('TMP_FAILED', '임시 폴더를 만들 수 없습니다 (' + (e.code || e.message) + ')')
       }
@@ -106,7 +132,8 @@ function createRunService(deps) {
           if (step.phase === 'run') continue
           if (stoppedEarly) break
           emit({ type: 'phase', phase: step.phase })
-          last = await exec(step, '', true)
+          // SQL 은 입력 탭의 준비 문(CREATE TABLE 등)이 있어야 표·열 이름을 맞게 확인한다.
+          last = await exec(step, language === 'sql' ? request.input || '' : '', true)
           compileOutput = clean((last.stderr + last.stdout).trim())
           if (isFailure(last)) return finalResult(step.phase, last, compileOutput, prepared, false)
         }
@@ -220,4 +247,4 @@ function finalResult(phase, last, compileOutput, prepared, ok) {
   }
 }
 
-module.exports = { createRunService }
+module.exports = { createRunService, removeStaleTemp }

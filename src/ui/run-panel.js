@@ -401,6 +401,7 @@
       onOpened,
       start,
       stop,
+      getInput: () => inputArea.value,
       // 떠나기 전 저장: 케이스와 지문
       saveBeforeLeave: () => window.leaveGuard.saveAll([casesPanel.saveBeforeLeave, statementPanel.saveBeforeLeave]),
       // 다른 기능(제출 전 점검)이 실행을 쓰는 동안 실행 버튼을 막는다.

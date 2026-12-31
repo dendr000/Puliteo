@@ -23,7 +23,7 @@
     return b
   }
 
-  // options: { settings: 편집기 설정 저장소, footer: 편집기 아래에 붙일 요소(실행 패널), onOpened(problem, level, file): 파일을 열었을 때, onSaved(problem): 저장·되돌리기 직후 }
+  // options: { settings: 편집기 설정 저장소, footer: 편집기 아래에 붙일 요소(실행 패널), onOpened(problem, level, file): 파일을 열었을 때, onSaved(problem): 저장·되돌리기 직후, getInput(): 입력 탭의 글자 }
   function createEditorPane(container, api, options) {
     options = options || {}
     // 화면 부품
@@ -56,6 +56,32 @@
       delay: 800,
       save: saveNow,
       onState: renderStatus,
+    })
+
+    // 지금 코드의 사본. 결과가 돌아왔을 때 그사이 코드가 바뀌었는지 비교하는 데 쓴다.
+    function snapshot() {
+      if (!current || !model) return null
+      return { problemId: current.problem.id, fileName: current.file.name, language: current.file.language, code: model.getValue(), modelId: model.id, version: model.getVersionId() }
+    }
+
+    // 컴파일 오류를 밑줄로 보여 준다(빈 목록이면 지운다). 결과를 기다리는 사이 코드나 파일이 바뀌었으면 줄이 어긋나므로 하지 않는다.
+    function showCompileErrors(snap, errors) {
+      if (!model || !marks || model.id !== snap.modelId || model.getVersionId() !== snap.version) return
+      marks.set(errors)
+      live.done(snap)
+    }
+
+    const liveEnabled = () => Boolean(options.settings && options.settings.get().liveCheck)
+    const live = window.liveCheck.createLiveCheck({
+      snapshot,
+      isEnabled: liveEnabled,
+      isHidden: () => document.hidden,
+      check: (snap) => api.checkCode({ problemId: snap.problemId, fileName: snap.fileName, source: snap.code, input: options.getInput ? options.getInput() : '' }),
+      cancel: () => api.stopCheck(),
+      apply: (snap, result) => showCompileErrors(snap, window.compileErrors.errorsOfResult(result, { language: snap.language, fileName: result.sourceName, code: snap.code })),
+    })
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) live.changed()
     })
 
     function themeName() {
@@ -294,7 +320,14 @@
       )
       if (options.settings) {
         // 설정 창에서 바꾼 값을 바로 적용하고, Ctrl + 휠로 바뀐 글자 크기도 저장한다.
-        options.settings.onChange((v) => editor.updateOptions(window.editorSettingsLib.toMonacoOptions(v)))
+        let wasLive = liveEnabled()
+        options.settings.onChange((v) => {
+          editor.updateOptions(window.editorSettingsLib.toMonacoOptions(v))
+          if (v.liveCheck === wasLive) return
+          wasLive = v.liveCheck
+          if (!wasLive) marks.set([]) // 끄면 자동으로 그은 밑줄을 지운다
+          live.recheck()
+        })
         editor.onDidChangeConfiguration((e) => {
           if (!e.hasChanged(monaco.editor.EditorOption.fontSize)) return
           const size = editor.getOption(monaco.editor.EditorOption.fontSize)
@@ -377,6 +410,7 @@
       model = monaco.editor.createModel(result.content, MONACO_LANGUAGE[file.language] || 'plaintext')
       model.onDidChangeContent(() => {
         if (!applying) saver.changed()
+        live.changed()
       })
       editor.setModel(model) // 새 모델을 붙인 뒤에 옛 모델을 버린다(붙은 채로 버리면 편집기 내부에서 취소 오류가 난다)
       if (previous) previous.dispose()
@@ -389,6 +423,7 @@
       renderHeader()
       editor.focus()
       if (options.onOpened) options.onOpened(problem, level, file)
+      live.opened()
       return true
     }
 
@@ -406,12 +441,8 @@
         return openFile(problem, level, problem.files.find((x) => x.language === want) || problem.files.find((x) => x.language === 'java') || problem.files[0])
       },
       flush: () => saver.flush(),
-      // 지금 코드의 사본. 실행 결과가 돌아왔을 때 그사이 코드가 바뀌었는지 비교하는 데 쓴다.
-      snapshot: () => (current && model ? { problemId: current.problem.id, fileName: current.file.name, language: current.file.language, code: model.getValue(), modelId: model.id, version: model.getVersionId() } : null),
-      // 컴파일 오류를 밑줄로 보여 준다(빈 목록이면 지운다). 결과를 기다리는 사이 코드나 파일이 바뀌었으면 줄이 어긋나므로 하지 않는다.
-      showCompileErrors(snapshot, errors) {
-        if (model && marks && model.id === snapshot.modelId && model.getVersionId() === snapshot.version) marks.set(errors)
-      },
+      snapshot,
+      showCompileErrors,
       // 그 파일이 열려 있으면 해당 자리로 커서를 옮긴다. 열려 있지 않으면 false.
       goTo(snapshot, line, column) {
         if (!current || !model || current.problem.id !== snapshot.problemId || current.file.name !== snapshot.fileName) return false

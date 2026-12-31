@@ -20,7 +20,7 @@
 
 ## exe 재빌드가 "EBUSY ... app.asar" 로 멈춤 (2026-11-14, 해결)
 
-- 증상: `npm run dist:win` 이 `release-packagerAcademicRunner-win32-x64esourcesapp.asar` 삭제 중 `EBUSY: resource busy or locked` 로 실패한다. 실패 시점에 출력 폴더가 일부 지워져 이전 exe 도 없는 상태가 된다.
+- 증상: `npm run dist:win` 이 `release-packager\AcademicRunner-win32-x64\resources\app.asar` 삭제 중 `EBUSY: resource busy or locked` 로 실패한다. 실패 시점에 출력 폴더가 일부 지워져 이전 exe 도 없는 상태가 된다.
 - 원인: Claude 데스크톱 앱이 `app.asar` 를 열어 두고 있었다(Windows 잠금 조회 API `rstrtmgr` 로 확인). AcademicRunner 프로세스는 없었고, 폴더 이름 바꾸기도 접근 거부로 막혔다. 같은 증상이 탐색기 미리보기·백신 검사에서도 생길 수 있다.
 - 해결: 잠금이 풀린 뒤 `npm run dist:win` 과 `npm run verify:exe` 를 다시 실행하니 통과했다. 계속 막히면 잠근 프로그램을 닫거나 다시 시작한 뒤 재시도한다. 어떤 프로그램이 잡고 있는지는 위 `rstrtmgr` 로 알아낼 수 있다.
 
@@ -129,3 +129,15 @@
 - 증상: 부품이 진짜인지 확인하는 명령이 `@isaacs/nonrecursive-glob-match@1.16.0` 이 없다며 멈춤. 등록소에 그런 버전은 없었음
 - 원인: 앱 버전을 1.1.0 에서 1.2.0 으로 올릴 때 `package-lock.json` 의 "1.1.0" 을 모두 바꿔서, 우연히 버전이 같던 이 부품의 버전 글자도 바뀜. 앱이 1.16.0 이 될 때까지 함께 올라감. 받은 파일은 정상 버전 1.1.0 이었음
 - 해결: 바른 버전으로 되돌린 뒤 1.1.14 로 올림. 앱 버전은 `package-lock.json` 맨 위 두 곳만 바꾼다. 다른 부품까지 바꾸면 `test/package-lock.test.js` 가 실패함
+
+## 실행 도중 앱을 닫으면 임시 폴더(`ar-run-...`)가 남음 (2026-12-31, 해결)
+
+- 증상: Windows 임시 폴더에 풀이 코드가 든 `ar-run-` 폴더가 며칠씩 남아 있음
+- 원인: 앱이 끝날 때 실행만 멈추고, 폴더를 지우는 뒷정리가 돌기 전에 앱이 꺼짐
+- 해결: 앱을 켤 때 이 앱이 만든 이름 꼴이고 하루 지난 폴더만 지움 (`electron/core/run-service.js` 의 `removeStaleTemp`)
+
+## SQL 컴파일 확인이 있는 열을 "없는 열"이라고 함 (2026-12-31, 해결)
+
+- 증상: 입력 탭에 `CREATE TABLE student(...)` 로 표를 직접 만들었는데 F6 이 `no such column` 을 알림. F5 실행은 정상
+- 원인: 컴파일 확인에는 입력 탭의 SQL 을 넘기지 않아 이름이 같은 기본 데이터 표로 확인함
+- 해결: SQL 은 컴파일 확인에도 입력 탭의 SQL 을 넘김 (`electron/core/run-service.js`)

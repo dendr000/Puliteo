@@ -38,6 +38,7 @@ Puliteo/
       solution-files.js  풀이 파일 읽기·저장·되돌리기(경로 검사 포함)
       process-runner.js  외부 프로그램 실행(시간 제한·출력 상한·중지)
       run-service.js   임시 폴더에서 컴파일·실행하고 정리
+      check-service.js 자동 컴파일 점검(실행하지 않음)
       tool-locator.js  javac/java/python 위치 찾기
       code-backup.js   풀이 코드를 덮기 전 백업
       json-file.js     앱 데이터 JSON 파일 읽기·쓰기·백업(케이스·지문·SQL 묶음·설정 공용)
@@ -93,6 +94,7 @@ Puliteo/
     ui/java-editor-features.js 위 둘을 Monaco 에 연결
     ui/compile-errors.js  오류 글자에서 줄·칸·설명 읽기(순수 함수)
     ui/compile-marks.js   컴파일 오류를 편집기 밑줄로 표시
+    ui/live-check.js      자동 점검을 언제 할지 결정(순수 로직)
     ui/output-links.js    출력의 오류 위치를 누를 수 있게 하기
     ui/member-data.js     점 자동 완성 목록과 변수 종류 짐작(순수 함수)
     ui/member-completion.js 점 자동 완성을 편집기에 등록
@@ -122,6 +124,8 @@ Puliteo/
     process-runner.test.js  프로세스 실행(제한·중지·입력)
     run-service-java.test.js  Java 컴파일·실행(실제 javac)
     run-service-script.test.js  Python·JS 실행(실제 실행)
+    check-service.test.js   자동 점검이 실행하지 않는지, 멈춤, 임시 폴더 정리
+    live-check.test.js      자동 점검 시점(가짜 시계)
     compile-errors.test.js  오류 위치 읽기(실제 컴파일러 포함)
     run-summary.test.js     결과 요약
     run-controls.test.js    실행·중지 버튼 상태

@@ -80,6 +80,11 @@
       hintsBox.checked = cur.paramHints
       hintsBox.addEventListener('change', () => settings.set({ paramHints: hintsBox.checked }))
 
+      const liveBox = el('input', 'settings-check')
+      liveBox.type = 'checkbox'
+      liveBox.checked = cur.liveCheck
+      liveBox.addEventListener('change', () => settings.set({ liveCheck: liveBox.checked }))
+
       // 실행 시간 제한(초): 앱 설정 파일에 저장되고 다음 실행부터 적용된다. 값은 메인 프로세스가 1~120 으로 검사한다.
       const limit = el('input', 'settings-input')
       limit.type = 'number'
@@ -104,7 +109,7 @@
       })
 
       const list = el('div', 'settings-list')
-      list.append(row('글자 크기 (' + lib.FONT_MIN + '~' + lib.FONT_MAX + ')', font), row('탭 칸 수', tab), row('긴 줄 바꿈', wrapBox), row('미니맵', mini), row('매개변수 이름 힌트', hintsBox), row('실행 시간 제한 (1~120초)', limit))
+      list.append(row('글자 크기 (' + lib.FONT_MIN + '~' + lib.FONT_MAX + ')', font), row('탭 칸 수', tab), row('긴 줄 바꿈', wrapBox), row('미니맵', mini), row('매개변수 이름 힌트', hintsBox), row('자동 컴파일 점검', liveBox), row('실행 시간 제한 (1~120초)', limit))
       box.append(list, limitError)
       box.appendChild(window.createMobileSection(api).element)
 
@@ -115,6 +120,7 @@
         wrapBox.checked = v.wordWrap
         mini.checked = v.minimap
         hintsBox.checked = v.paramHints
+        liveBox.checked = v.liveCheck
       })
 
       const bar = el('div', 'dialog-bar')

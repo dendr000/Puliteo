@@ -47,6 +47,7 @@
     footer: runPanel.element,
     onCheck: () => submitFlow.open(),
     onOpened: (problem) => runPanel.onOpened(problem),
+    getInput: () => runPanel.getInput(),
     onSaved: (problem) => updateProgressOf(problem.id),
   })
   let openedId = null // 지금 편집기에 열려 있는 문제

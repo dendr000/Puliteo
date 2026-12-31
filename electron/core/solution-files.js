@@ -56,6 +56,14 @@ function readSolution(root, problemId, fileName) {
   return readFileSafe(r.path)
 }
 
+// 편집기의 지금 코드를 읽은 파일처럼 다룬다(자동 점검용, 디스크에 쓰지 않음). 문제 id·파일 이름·크기 검사는 같다.
+function acceptSource(root, problemId, fileName, source) {
+  const r = resolveUnder(root, problemId, fileName)
+  if (r.error) return fail(r.error)
+  if (Buffer.byteLength(source, 'utf8') > MAX_BYTES) return fail('FILE_TOO_LARGE')
+  return { ok: true, content: source }
+}
+
 // 시작 코드를 읽는다(문제 루트의 original 폴더에 같은 구조로 있다).
 function readOriginal(root, problemId, fileName) {
   if (typeof root !== 'string' || root === '') return fail('ROOT_NOT_FOUND')
@@ -138,4 +146,4 @@ function restoreOriginal(root, problemId, fileName, { backup, unsaved } = {}) {
   return { ok: true, content: original.content, mtimeMs: written.mtimeMs, size: written.size }
 }
 
-module.exports = { readSolution, readOriginal, statSolution, writeSolution, restoreOriginal, resolveUnder, MAX_BYTES }
+module.exports = { readSolution, acceptSource, readOriginal, statSolution, writeSolution, restoreOriginal, resolveUnder, MAX_BYTES }

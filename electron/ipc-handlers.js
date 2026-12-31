@@ -9,7 +9,8 @@ const { createCaseStore } = require('./core/case-store')
 const { createStatementStore } = require('./core/statement-store')
 const { extractExamples, markExisting } = require('./core/statement-examples')
 const tools = require('./core/tool-locator')
-const { createRunService } = require('./core/run-service')
+const { createRunService, removeStaleTemp } = require('./core/run-service')
+const { createCheckService } = require('./core/check-service')
 const { runners } = require('./core/runners')
 const { builtinList } = require('./core/runners/sql')
 const { createSqlPresetStore } = require('./core/sql-preset-store')
@@ -92,13 +93,23 @@ function registerIpcHandlers(getWindow, appId) {
   // 저장 파일 보호: 켤 때 오늘 백업을 만들고, 못 읽거나 깨진 파일이 있으면 화면에 알린다.
   for (const store of [caseStore, statementStore, sqlPresets]) store.startupBackup()
   ipcMain.handle('storage:notices', () => [settings, caseStore, statementStore, sqlPresets].map((s) => s.notice()).filter(Boolean))
+  removeStaleTemp()
   const runService = createRunService({ runners, tools: { ...tools, sqlPresets: () => sqlPresets.forRun() } })
   let activeRun = null
   let runCounter = 0
 
+  // 자동 컴파일 점검: 편집기의 지금 코드를 컴파일만 확인한다(실행하지 않음). 실행이 시작되면 점검을 멈춰 자리를 비킨다.
+  const checkService = createCheckService({ runService, isRunning: () => activeRun !== null })
+  ipcMain.handle('check:start', (_e, request) => {
+    if (!request || typeof request !== 'object') return { ok: false, phase: 'prepare', error: 'BAD_ARGUMENT' }
+    return checkService.check({ root: settings.get().root, problemId: request.problemId, fileName: request.fileName, source: request.source, input: request.input })
+  })
+  ipcMain.handle('check:stop', () => checkService.stop())
+
   ipcMain.handle('run:start', (_e, request) => {
     if (activeRun) return { ok: false, error: 'BUSY' }
     if (!request || typeof request !== 'object') return { ok: false, error: 'BAD_ARGUMENT' }
+    checkService.stop()
     const current = settings.get()
     // 케이스 실행이면 저장된 케이스를 저장소에서 읽는다(화면이 보낸 내용은 믿지 않는다). caseIds 로 일부만 고를 수 있다.
     let cases
@@ -137,6 +148,7 @@ function registerIpcHandlers(getWindow, appId) {
   // 앱이 끝날 때 돌고 있는 풀이 프로세스가 남지 않게 한다.
   app.on('will-quit', () => {
     if (activeRun) activeRun.job.stop()
+    checkService.stop()
   })
 
   // 실행 중인 프로그램에 한 줄(또는 글자)을 보낸다. 최대 100KB. 입력 끝(EOF)은 run:endInput.
