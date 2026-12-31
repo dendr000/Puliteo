@@ -109,6 +109,15 @@
 - 파일은 기존 풀이 파일만 저장합니다. 새 파일을 만들지 않고, 시작 코드(`original`)는 읽기만 합니다.
 - 화면이 보낸 문제 이름·파일 이름은 형식을 검사하고, 결과 경로가 문제 폴더 밖이면 거부합니다.
 
+## 문제를 옮겼다 돌아왔을 때
+
+다른 문제나 언어 탭에 다녀와도 커서·스크롤 위치와 되돌리기(`Ctrl+Z`) 기록이 그대로 남습니다.
+
+- 최근에 연 파일 20개까지 기억합니다. 더 열면 가장 오래 안 본 파일부터 잊습니다. 잊어도 저장된 코드는 그대로입니다.
+- 앱을 끄거나 문제 폴더를 바꾸면 모두 잊습니다.
+- 돌아올 때 파일을 다시 읽습니다. 그사이 다른 프로그램이 고쳤으면 새 내용을 보여 주고, `Ctrl+Z` 를 누르면 고치기 전 코드로 되돌아갑니다. 되돌린 코드는 자동 저장되니 주의합니다.
+- "저장하지 않고 옮기기"를 고른 코드도 돌아와서 `Ctrl+Z` 로 되살릴 수 있습니다(위 조건 안에서).
+
 ## 다른 프로그램이 같은 파일을 고쳤을 때
 
 앱은 1.5초마다 파일 수정 시각을 확인합니다.
@@ -133,6 +142,7 @@
 - `src/ui/editor-pane.js` 편집 영역(탭, 상태, 버튼, 충돌 안내), `src/ui/monaco-loader.js` 편집기 불러오기
 - `src/ui/java-classes.js` 내 클래스 필드·메서드 읽기, `src/ui/member-data.js` 점 자동 완성 목록과 종류 짐작, `src/ui/member-completion.js` Monaco 에 등록
 - `src/ui/compile-errors.js` 오류 글자에서 줄·칸·설명 읽기, `src/ui/compile-marks.js` 밑줄로 표시
+- `src/ui/model-cache.js` 최근 파일의 되돌리기 기록과 커서 자리
 - `src/ui/java-imports.js` import 자리 계산, `src/ui/java-quick-fix.js` 빠른 수정
 - `src/ui/live-check.js` 자동 점검 시점, `electron/core/check-service.js` 컴파일만 하는 점검
 - `src/ui/snippet-data.js` 스니펫 목록(순수 데이터), `src/ui/snippets.js` Monaco 에 등록
@@ -140,4 +150,4 @@
 
 ## 시험
 
-`test/solution-files.test.js`(읽기·BOM·경로 조작·저장·충돌·되돌리기, 임시 폴더), `test/snippet-data.test.js`(스니펫 목록 형식: 중복·닫힘·필수 항목), `test/autosaver.test.js`(가짜 시계로 지연·연속 입력·실패·저장 중 재편집). 편집기 화면은 개발 실행에서 실제 마우스·키 입력으로 확인했습니다(자동 저장, 외부 변경, 충돌, 되돌리기, 복사, 문제 이동 시 저장, 라이트/다크).
+`test/solution-files.test.js`(읽기·BOM·경로 조작·저장·충돌·되돌리기, 임시 폴더), `test/snippet-data.test.js`(스니펫 목록 형식: 중복·닫힘·필수 항목), `test/model-cache.test.js`(최근 파일 기억), `test/autosaver.test.js`(가짜 시계로 지연·연속 입력·실패·저장 중 재편집). 편집기 화면은 개발 실행에서 실제 마우스·키 입력으로 확인했습니다(자동 저장, 외부 변경, 충돌, 되돌리기, 복사, 문제 이동 시 저장, 라이트/다크).

@@ -42,6 +42,7 @@
     let monaco = null
     let editor = null
     let model = null
+    const models = window.modelCache.createModelCache() // 최근 파일의 되돌리기 기록과 커서 자리
     let marks = null // 컴파일 오류 밑줄(compile-marks.js)
     let current = null // { problem, level, file }
     let baseMtime = 0 // 마지막으로 읽거나 저장했을 때의 파일 수정 시각
@@ -116,8 +117,10 @@
       try {
         // 파일의 줄바꿈(CRLF/LF)을 그대로 유지한다. 모델의 줄바꿈이 다르면 내용이 달라져 보이고 저장 때 바뀐다.
         const eol = text.includes('\r\n') ? monaco.editor.EndOfLineSequence.CRLF : monaco.editor.EndOfLineSequence.LF
+        model.pushStackElement() // 앞뒤의 입력과 따로 되돌아가게 한다
         model.setEOL(eol)
         model.pushEditOperations([], [{ range: model.getFullModelRange(), text }], () => null)
+        model.pushStackElement()
       } finally {
         applying = false
       }
@@ -382,6 +385,30 @@
       return ''
     }
 
+    // 전에 연 파일이면 그때의 모델(되돌리기 기록)과 커서 자리를 다시 쓴다. 그사이 파일이 바뀌었으면 파일 내용을 넣는다.
+    function attachModel(problem, file, content) {
+      if (model) {
+        model.pushStackElement() // 돌아와서 치는 글자가 지금까지의 입력과 한 덩어리로 되돌아가지 않게 한다
+        models.saveView(model, editor.saveViewState())
+      }
+      const key = problem.id + '\n' + file.name
+      const kept = models.use(key)
+      if (kept) {
+        model = kept.model
+        if (!window.modelCache.sameAsFile(model.getValue(), content)) setContent(content)
+      } else {
+        model = monaco.editor.createModel(content, MONACO_LANGUAGE[file.language] || 'plaintext')
+        model.onDidChangeContent(() => {
+          if (!applying) saver.changed()
+          live.changed()
+        })
+        models.add(key, model)
+      }
+      editor.setModel(model)
+      if (kept && kept.view) editor.restoreViewState(kept.view)
+      models.trim() // 새 모델을 붙인 뒤에 옛 모델을 버린다(붙은 채로 버리면 편집기 내부에서 취소 오류가 난다)
+    }
+
     async function openFile(problem, level, file) {
       try {
         localStorage.setItem(LANGUAGE_KEY, file.language)
@@ -408,14 +435,7 @@
         container.replaceChildren(el('p', 'list-empty', '파일을 읽을 수 없습니다 (' + result.error + ')'))
         return true
       }
-      const previous = model
-      model = monaco.editor.createModel(result.content, MONACO_LANGUAGE[file.language] || 'plaintext')
-      model.onDidChangeContent(() => {
-        if (!applying) saver.changed()
-        live.changed()
-      })
-      editor.setModel(model) // 새 모델을 붙인 뒤에 옛 모델을 버린다(붙은 채로 버리면 편집기 내부에서 취소 오류가 난다)
-      if (previous) previous.dispose()
+      attachModel(problem, file, result.content)
       current = { problem, level, file }
       baseMtime = result.mtimeMs
       conflict = false
@@ -496,9 +516,9 @@
         hideBanner()
         if (model) {
           if (editor) editor.setModel(null)
-          model.dispose()
           model = null
         }
+        models.clear() // 다른 폴더의 같은 번호 문제와 섞이지 않게 한다
       },
       copyAll,
       restore,

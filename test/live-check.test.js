@@ -131,3 +131,16 @@ test('점검이 실패하거나 시간이 넘으면 밑줄을 바꾸지 않는�
   assert.deepStrictEqual(t.applied, [])
   assert.strictEqual(t.timers.size, 0)
 })
+
+test('다녀온 파일은 같은 코드라도 다시 점검한다(밑줄이 지워져 있으므로)', async () => {
+  const t = setup()
+  t.live.opened()
+  await t.tick()
+  await t.answer(0, compiled('a'))
+  t.live.changed()
+  await t.tick()
+  assert.strictEqual(t.checks.length, 1)
+  t.live.opened()
+  await t.tick()
+  assert.strictEqual(t.checks.length, 2)
+})

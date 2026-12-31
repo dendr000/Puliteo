@@ -92,6 +92,7 @@ Puliteo/
     ui/java-scope.js      변수 선언·범위 점검(순수 함수)
     ui/java-diagnostics.js 타입 오타·빠진 import 점검과 위 점검 합치기(순수 함수)
     ui/java-editor-features.js 위 둘을 Monaco 에 연결
+    ui/model-cache.js     최근 파일의 되돌리기 기록과 커서 자리 기억
     ui/java-imports.js    빠진 import 를 넣을 자리와 글자 계산(순수 함수)
     ui/java-quick-fix.js  Ctrl+. 빠른 수정(import 넣기, 오타 고치기)
     ui/compile-errors.js  오류 글자에서 줄·칸·설명 읽기(순수 함수)
@@ -126,6 +127,7 @@ Puliteo/
     process-runner.test.js  프로세스 실행(제한·중지·입력)
     run-service-java.test.js  Java 컴파일·실행(실제 javac)
     run-service-script.test.js  Python·JS 실행(실제 실행)
+    model-cache.test.js     최근 파일 기억(개수 제한, 비우기, 파일 비교)
     java-imports.test.js    import 넣기와 빠른 수정
     check-service.test.js   자동 점검이 실행하지 않는지, 멈춤, 임시 폴더 정리
     live-check.test.js      자동 점검 시점(가짜 시계)

@@ -28,9 +28,10 @@
       errors = window.compileErrors.shiftErrors(errors, e.changes)
       render()
     })
-    // 다른 파일을 열면 앞 파일의 밑줄은 쓰지 않는다.
+    // 다른 파일을 열면 앞 파일의 밑줄은 쓰지 않는다. 다녀온 파일에 남은 옛 밑줄도 지운다(다시 점검해서 긋는다).
     editor.onDidChangeModel(() => {
       errors = []
+      if (editor.getModel()) monaco.editor.setModelMarkers(editor.getModel(), OWNER, [])
     })
 
     return {
