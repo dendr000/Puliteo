@@ -21,6 +21,7 @@
     { id: 'quickFix', label: '빠른 수정 (Java)', group: '편집', key: '', fixed: 'Ctrl+.', also: 'Alt+Enter' },
     { id: 'renameSymbol', label: '이름 바꾸기 (Java)', group: '편집', key: '', fixed: 'F2', also: 'Shift+F6' },
     { id: 'goToDefinition', label: '정의로 가기 (Java)', group: '이동', key: '', fixed: 'F12', also: 'Ctrl+B' },
+    { id: 'findUsages', label: '쓰인 곳 찾기 (Java)', group: '이동', key: '', fixed: 'Shift+F12', also: 'Alt+F7' },
     { id: 'outline', label: '메서드 목록 (Java)', group: '이동', key: '', fixed: 'Ctrl+Shift+O' },
     { id: 'reindent', label: '들여쓰기 정리', group: '편집', key: 'Alt+Shift+F', also: 'Ctrl+Alt+L' },
     { id: 'selectNextMatch', label: '같은 글자 하나 더 선택', group: '편집', key: '', fixed: 'Ctrl+D', also: 'Alt+J' },

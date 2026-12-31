@@ -52,18 +52,31 @@
       const isCountable = same.every((m) => m.owner === s.owner && !m.varargs) && new Set(same.map((m) => m.count)).size === same.length
       if (same.length > 1 && !isCountable) return `이름이 '${s.name}' 인 메서드가 여러 개라 바꿀 수 없습니다`
       if (!s.set.has('static') && !s.set.has('private') && isInherited(relatives, s.name)) return `'${s.name}' 이(가) 물려받은 메서드일 수 있어 바꿀 수 없습니다`
-      const unclear = same.length > 1 && same.find((m) => m.unclear !== undefined)
-      if (unclear) return doubtful(a, unclear.unclear)
     }
     // 무엇을 가리키는지 모르는 같은 이름이 있으면, 바꾼 뒤 그곳만 남을 수 있다.
-    const isMember = Boolean(s.owner) && s.kind !== 'type'
-    const doubt = a.unknown.find((u) => a.tokens[u.token].text === s.name && (!u.member || isMember))
-    if (doubt) return doubtful(a, doubt.token)
-    return ''
+    const [doubt] = doubts(a, s)
+    return doubt === undefined ? '' : doubtful(a, doubt)
   }
 
+  // 이 선언을 가리키는지 확실하지 않은 자리들(낱말 번호)
+  function doubts(a, s) {
+    const same = s.kind === 'method' ? [...family(a, s.owner)].flatMap((c) => c.methods.get(s.name) || []) : []
+    const unclear = same.length > 1 ? same.flatMap((m) => m.unclear) : []
+    const isMember = Boolean(s.owner) && s.kind !== 'type'
+    const unknown = a.unknown.filter((u) => a.tokens[u.token].text === s.name && (!u.member || isMember)).map((u) => u.token)
+    return [...new Set([...unclear, ...unknown])]
+  }
+
+  // 커서를 옮길 때마다 부르므로 마지막 코드의 분석을 다시 쓴다(결과를 고치지 않는다).
+  let last = { source: null, analysis: null }
+  function analyzeOnce(source) {
+    if (last.source !== source) last = { source, analysis: analyze(source) }
+    return last.analysis
+  }
+
+  // 줄·칸(0부터)에 있는 이름의 선언. 반환: { ok: true, a(분석), at(낱말 번호), symbol } 또는 { ok: false, reason }
   function find(source, line, column) {
-    const a = analyze(source)
+    const a = analyzeOnce(source)
     if (!a.tokens) return refuse(`${a.errorLine + 1}번째 줄의 괄호나 따옴표 짝이 안 맞아 찾을 수 없습니다`)
     const at = tokenAt(a, line, column)
     const symbol = at < 0 ? null : a.bound[at]
@@ -144,7 +157,7 @@
     return a.classes.filter((c) => c.symbol && !c.outer).map(item)
   }
 
-  const api = { definitionAt, renameTarget, renameAt, outline }
+  const api = { definitionAt, renameTarget, renameAt, outline, find, doubts, rangeOf }
   if (node) module.exports = api
   else root.javaRename = api
 })(typeof window !== 'undefined' ? window : globalThis)

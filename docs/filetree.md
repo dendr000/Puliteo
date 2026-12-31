@@ -99,7 +99,8 @@ Puliteo/
     ui/java-lambda-types.js 표준 메서드에 넣는 람다(p -> ...)의 매개변수 타입(순수 함수)
     ui/java-symbols.js    Java 선언과 쓰인 자리를 연결(순수 함수)
     ui/java-rename.js     이름 바꾸기·정의 찾기·메서드 목록 계산(순수 함수)
-    ui/java-navigation.js 위 기능을 Monaco 에 연결(F2, F12, Ctrl+Shift+O)
+    ui/java-usages.js     같은 변수가 쓰인 곳 찾기(강조, 쓰인 곳 찾기용. 순수 함수)
+    ui/java-navigation.js 위 기능을 Monaco 에 연결(F2, F12, Shift+F12, Ctrl+Shift+O, 강조)
     ui/java-cursor.js     커서 자리의 제안 목록·인수·메서드 설명 찾기(순수 함수)
     ui/java-expression-type.js 계산식(a + b 등)의 종류 구하기(순수 함수)
     ui/java-postfix.js    식 뒤에 붙이는 단축 입력(x.sout 등) 계산(순수 함수)
@@ -143,6 +144,7 @@ Puliteo/
     java-cursor.test.js     이어 쓰는 자동 완성, 인수 안내, 타입 표와 제안 목록을 실제 JDK 와 대조
     java-postfix.test.js    뒤에 붙이는 단축 입력으로 만든 코드를 실제로 컴파일, 계산식의 종류를 Java 와 대조
     java-rename.test.js     이름을 바꾼 코드를 실제로 컴파일·실행해 비교, 정의 찾기, 메서드 목록
+    java-usages.test.js     쓰인 곳이 이름 바꾸기와 같은지, 값을 바꾸는 곳 구분
     fixtures/java-rename/   위 시험에 쓰는 지어낸 Java 코드
     reindent.test.js        들여쓰기 정리
     model-cache.test.js     최근 파일 기억(개수 제한, 비우기, 파일 비교)

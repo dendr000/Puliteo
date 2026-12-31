@@ -274,6 +274,7 @@
     reindent: () => editorPane.reindent(),
     renameSymbol: () => editorPane.triggerJava('editor.action.rename'),
     goToDefinition: () => editorPane.triggerJava('editor.action.revealDefinition'),
+    findUsages: () => editorPane.triggerJava('editor.action.goToReferences'),
     outline: () => editorPane.triggerJava('editor.action.quickOutline'),
   })
   window.installShortcuts()

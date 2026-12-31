@@ -299,7 +299,7 @@
     function addMethod(cls, i, props) {
       const list = cls.methods.get(T[i].text) || []
       if (list.some((m) => m.count === props.count)) duplicates++
-      list.push(addSymbol('method', i, { owner: cls, ...props }))
+      list.push(addSymbol('method', i, { owner: cls, unclear: [], ...props }))
       cls.methods.set(T[i].text, list)
     }
     function addField(cls, i, kind, props) {
@@ -870,7 +870,7 @@
       if (methods) {
         const count = argumentStarts(i + 1).length
         method = methods.find((m) => m.count === count)
-        if (!method) (method = methods[0]).unclear = i
+        if (!method) (method = methods[0]).unclear.push(i)
         bind(i, method)
       } else unsure(i, false)
       callArguments(i + 1, scope, (n) => (method && method.parameters ? fill(method.parameters[n], actual) : null))
@@ -954,7 +954,7 @@
       if (type.dims > 0) return !isMethod && name === 'length' ? external('int') : null
       if (!type.cls && type.isStatic && type.name === 'Map' && name === 'Entry') return asClassName(external('Entry'))
       if (!type.cls) return isMethod ? null : fieldType(type, name)
-      if (isMethod && (methodsOf(type.cls, name) || []).length > 1) methodsOf(type.cls, name)[0].unclear = i // A::f 는 어느 f 인지 모른다
+      if (isMethod && (methodsOf(type.cls, name) || []).length > 1) methodsOf(type.cls, name)[0].unclear.push(i) // A::f 는 어느 f 인지 모른다
       const found = isMethod ? (methodsOf(type.cls, name) || [])[0] || fieldOf(type.cls, name) : fieldOf(type.cls, name) || typeOf(type.cls, name)
       if (!found) return null
       bind(i, found)

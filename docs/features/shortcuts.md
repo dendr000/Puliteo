@@ -25,10 +25,11 @@
 | `Ctrl+.` / `Alt+Enter` | 빠른 수정: 빠진 import 넣기, 이름 오타 고치기 (Java) |
 | `F2` / `Shift+F6` | 이름 바꾸기: 같은 것을 가리키는 이름을 모두 (Java). 다른 언어는 `Ctrl+F2` 로 같은 글자를 모두 선택 |
 | `F12` / `Ctrl+B` / `Ctrl+클릭` | 정의로 가기: 그 이름을 선언한 곳으로 (Java) |
+| `Shift+F12` / `Alt+F7` | 쓰인 곳 찾기: 그 이름이 쓰인 곳을 모아 보기 (Java) |
 | `Ctrl+Shift+O` | 메서드 목록에서 골라 가기 (Java) |
 | `Ctrl+D` / `Alt+J` | 같은 글자를 하나씩 더 선택해 함께 고치기 |
 
-`Shift+F6` `Ctrl+B` `Ctrl+Alt+L` `Alt+Enter` `Alt+J` 는 인텔리제이와 같은 키입니다. 코드 칸에 커서가 있을 때만 됩니다. `Ctrl+D`(인텔리제이는 줄 복제)와 `Ctrl+Y`(줄 삭제)는 뜻이 다르니 주의하세요. 여기서는 줄 복제가 `Shift+Alt+↓`, 줄 삭제가 `Ctrl+Shift+K` 입니다.
+`Shift+F6` `Ctrl+B` `Ctrl+Alt+L` `Alt+Enter` `Alt+J` `Alt+F7` 은 인텔리제이와 같은 키입니다. 코드 칸에 커서가 있을 때만 됩니다. `Ctrl+D`(인텔리제이는 줄 복제)와 `Ctrl+Y`(줄 삭제)는 뜻이 다르니 주의하세요. 여기서는 줄 복제가 `Shift+Alt+↓`, 줄 삭제가 `Ctrl+Shift+K` 입니다.
 
 `Alt+↑` / `Alt+↓` 는 편집기 기본 동작인 "줄 이동"에 쓰이도록 비워 두었습니다.
 

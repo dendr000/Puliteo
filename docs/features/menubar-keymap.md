@@ -45,6 +45,7 @@
 |---|---|---|
 | `Shift+F6` | 이름 바꾸기 (Java) | `F2` |
 | `Ctrl+B` | 정의로 가기 (Java) | `F12` |
+| `Alt+F7` | 쓰인 곳 찾기 (Java) | `Shift+F12` |
 | `Ctrl+Alt+L` | 들여쓰기 정리 | `Shift+Alt+F` |
 | `Alt+Enter` | 빠른 수정 (Java) | `Ctrl+.` |
 | `Alt+J` | 같은 글자 하나 더 선택 | `Ctrl+D` |
