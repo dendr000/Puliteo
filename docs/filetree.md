@@ -9,6 +9,7 @@ Puliteo/
     plans/00-master-plan.md   마스터 계획서
     plans/01-statement-tab.md  지문 탭 계획서
     plans/02-editor-assist.md  편집기 보조 기능 계획서
+    plans/03-editor-convenience.md  편집기 편의 기능 계획서(인텔리제이 키 등)
     features/app-shell.md     앱 뼈대·테마 설명
     features/problem-list.md  문제 목록·검색 설명
     features/editor.md        편집기·저장 설명
