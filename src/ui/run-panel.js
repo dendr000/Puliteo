@@ -27,7 +27,7 @@
     }
   }
 
-  // api: window.runnerApi, hooks: { prepareRun(): Promise<{ok, reason}>, currentFile(): {problem, file} | null }
+  // api: window.runnerApi, hooks: { prepareRun(): Promise<{ok, reason}>, currentFile(): {problem, file} | null, snapshot(), showCompileErrors(snapshot, errors), goTo(snapshot, line, column) }
   function createRunPanel(api, hooks) {
     const root = el('section', 'run-panel')
     root.setAttribute('aria-label', '실행')
@@ -89,6 +89,8 @@
         clearOutput()
         append(text + '\n', 'out-err')
       },
+      snapshot: () => hooks.snapshot(),
+      onResult: (snapshot, result) => reportErrors(snapshot, result),
     })
     casesPanel.element.hidden = true
     const tablesPanel = window.createSqlTablesPanel(api, {
@@ -119,6 +121,7 @@
     liveRow.hidden = true
     root.append(bar, inputArea, output, liveRow, casesPanel.element, tablesPanel.element, statementPanel.element)
     let lastRun = null // 지금 문제의 마지막 실행이 성공했을 때의 { input, stdout } (케이스로 저장용)
+    let runCode = null // 실행한 코드의 사본(편집기 snapshot). 결과의 줄 번호를 이 코드에 맞춘다
     let runProblem = null // 실행 중인 풀이의 문제. 실행 중에 다른 문제로 옮길 수 있다
 
     let currentProblemId = null
@@ -193,6 +196,19 @@
       if (event.type === 'done') finish(event.result)
     }
 
+    // 실행이 끝나면 컴파일 오류를 편집기 밑줄로 보여 주고, 출력의 위치 표시를 누를 수 있게 한다.
+    function reportErrors(snapshot, result) {
+      if (!snapshot || !result || !result.sourceName) return
+      const context = { language: snapshot.language, fileName: result.sourceName, code: snapshot.code }
+      // 중지·시간 초과로 컴파일이 끝나지 않았으면 오류 목록을 믿을 수 없으므로 밑줄을 그대로 둔다.
+      if (!result.stopped && !result.timedOut) hooks.showCompileErrors(snapshot, window.compileErrors.errorsOfResult(result, context))
+      // 케이스 실행이 끝난 경우 출력 탭에는 앞서 한 실행의 글자가 남아 있으므로 건드리지 않는다.
+      if (result.phase === 'cases') return
+      window.outputLinks.linkErrors(output, context, (place) => {
+        if (!hooks.goTo(snapshot, place.line, place.column)) setStatus(snapshot.fileName + ' 파일을 연 뒤 누르세요', 'fail')
+      })
+    }
+
     // 화면의 출력이 바뀌면 이전 실행을 케이스로 저장하지 못하게 한다.
     function forgetLastRun() {
       lastRun = null
@@ -210,6 +226,7 @@
       if (moved) summary.text = `앞 문제(${runProblem.title}): ${summary.text}`
       if (result && result.phase === 'prepare') append(summary.text + '\n', 'out-err')
       if (result && result.ok && result.phase === 'run' && result.stdout === '' && result.stderr === '') append('(출력 없음)\n', 'out-note')
+      reportErrors(runCode, result)
       append('\n--- ' + summary.text + ' ---\n', summary.kind === 'ok' ? 'out-note-ok' : 'out-note-fail')
       setStatus(summary.text, summary.kind)
       // 다른 문제로 옮겼으면 이 출력은 지금 문제의 케이스가 될 수 없다.
@@ -270,6 +287,7 @@
       clearOutput()
       forgetLastRun()
       runProblem = target.problem
+      runCode = hooks.snapshot()
       setRunning(true)
       setStatus(mode === 'compile' ? '컴파일 중...' : '준비 중...', 'busy')
       const started = await api.startRun({ problemId: target.problem.id, fileName: target.file.name, mode, input, interactive: live })

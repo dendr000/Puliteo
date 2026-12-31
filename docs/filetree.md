@@ -8,6 +8,7 @@ Puliteo/
   docs/
     plans/00-master-plan.md   마스터 계획서
     plans/01-statement-tab.md  지문 탭 계획서
+    plans/02-editor-assist.md  편집기 보조 기능 계획서
     features/app-shell.md     앱 뼈대·테마 설명
     features/problem-list.md  문제 목록·검색 설명
     features/editor.md        편집기·저장 설명
@@ -90,6 +91,9 @@ Puliteo/
     ui/java-scope.js      변수 선언·범위 점검(순수 함수)
     ui/java-diagnostics.js 타입 오타·빠진 import 점검과 위 점검 합치기(순수 함수)
     ui/java-editor-features.js 위 둘을 Monaco 에 연결
+    ui/compile-errors.js  오류 글자에서 줄·칸·설명 읽기(순수 함수)
+    ui/compile-marks.js   컴파일 오류를 편집기 밑줄로 표시
+    ui/output-links.js    출력의 오류 위치를 누를 수 있게 하기
     ui/member-data.js     점 자동 완성 목록과 변수 종류 짐작(순수 함수)
     ui/member-completion.js 점 자동 완성을 편집기에 등록
     ui/problem-nav.js     이전/다음 문제 계산(순수 함수)
@@ -118,6 +122,7 @@ Puliteo/
     process-runner.test.js  프로세스 실행(제한·중지·입력)
     run-service-java.test.js  Java 컴파일·실행(실제 javac)
     run-service-script.test.js  Python·JS 실행(실제 실행)
+    compile-errors.test.js  오류 위치 읽기(실제 컴파일러 포함)
     run-summary.test.js     결과 요약
     run-controls.test.js    실행·중지 버튼 상태
     code-backup.test.js     덮기 전 코드 백업

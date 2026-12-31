@@ -95,6 +95,10 @@
 .out-err { color: var(--danger); }
 .out-input { color: var(--accent); }
 .out-compile { color: var(--danger); }
+/* 누르면 그 줄로 가는 위치 표시 */
+.out-link { text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.out-link:hover { color: var(--accent); }
+.out-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .out-note { color: var(--text-muted); }
 .out-note-ok { color: var(--success); }
 .out-note-fail { color: var(--danger); }

@@ -7,8 +7,21 @@ const { DatabaseSync } = require('node:sqlite')
 
 // 문자열('..' ".." `..`)과 주석(-- ..., /* .. */) 안의 ; 는 무시하고 문장으로 나눈다.
 function splitStatements(sql) {
+  return splitWithLines(sql).map((s) => s.text)
+}
+
+// 문장마다 풀이에서의 첫 줄·끝 줄(1부터)도 함께 돌려준다: [{ text, line, endLine }]
+function splitWithLines(sql) {
   const out = []
   let cur = ''
+  let first = -1 // 지금 문장의 첫 글자 위치(공백·주석 제외)
+  let last = 0 // 지금 문장의 마지막 글자 위치
+  const lineAt = (pos) => sql.slice(0, pos).split('\n').length
+  const push = () => {
+    if (cur.trim() !== '') out.push({ text: cur.trim(), line: lineAt(first), endLine: lineAt(last) })
+    cur = ''
+    first = -1
+  }
   let i = 0
   while (i < sql.length) {
     const ch = sql[i]
@@ -32,19 +45,24 @@ function splitStatements(sql) {
         } else j++
       }
       cur += sql.slice(i, j + 1)
+      if (first < 0) first = i
+      last = Math.min(j, sql.length - 1)
       i = j + 1
       continue
     }
     if (ch === ';') {
-      if (cur.trim() !== '') out.push(cur.trim())
-      cur = ''
+      push()
       i++
       continue
     }
     cur += ch
+    if (ch.trim() !== '') {
+      if (first < 0) first = i
+      last = i
+    }
     i++
   }
-  if (cur.trim() !== '') out.push(cur.trim())
+  push()
   return out
 }
 
@@ -81,7 +99,8 @@ function main() {
       process.exit(1)
     }
   }
-  const statements = splitStatements(source)
+  const located = splitWithLines(source)
+  const statements = located.map((s) => s.text)
   if (statements.length === 0) {
     process.stderr.write('실행할 SQL 문이 없습니다.\n')
     process.exit(1)
@@ -117,12 +136,14 @@ function main() {
           ? '\n(힌트: 기본 데이터에 없는 표·열 이름입니다. 이름을 확인하거나 입력 탭에 CREATE TABLE 로 직접 만드세요)'
           : '\n(힌트: 입력 탭에 CREATE TABLE 과 INSERT 문으로 시험용 표를 먼저 만들어 두세요)'
       }
-      process.stderr.write('SQL 오류 (' + (n + 1) + '번째 문): ' + e.message + hint + '\n')
+      const { line, endLine } = located[n]
+      const where = line === endLine ? line : line + '~' + endLine
+      process.stderr.write('SQL 오류 (' + (n + 1) + '번째 문, ' + where + '번째 줄): ' + e.message + hint + '\n')
       process.exit(1)
     }
   }
 }
 
 // 표 보기(sql-tables.js)가 같은 문장 나누기를 쓰도록 내보낸다. 실행기가 직접 돌릴 때만 main 을 부른다.
-module.exports = { splitStatements }
+module.exports = { splitStatements, splitWithLines }
 if (require.main === module) main()

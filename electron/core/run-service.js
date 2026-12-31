@@ -29,7 +29,7 @@ function createRunService(deps) {
   // onEvent: { type: 'phase', phase } | { type: 'output', phase, stream, text }
   //        | { type: 'case-start', index, id } | { type: 'case-done', index, id, result }
   // 반환: { stop(), done: Promise<result> }
-  //   일반 result: { ok, phase, error?, message?, exitCode, timedOut, truncated, stopped, durationMs, stdout, stderr, compileOutput, toolVersion }
+  //   일반 result: { ok, phase, error?, message?, exitCode, timedOut, truncated, stopped, durationMs, stdout, stderr, compileOutput, toolVersion, sourceName }
   //     한 번 실행이면 input 도 있다: 미리 넣은 입력 + 실행 중에 보낸 입력(케이스로 저장할 때 쓴다)
   //   케이스 result: { ok, phase: 'cases', passed, total, caseResults: [...], compileOutput, toolVersion }
   function start(request, onEvent) {
@@ -42,6 +42,7 @@ function createRunService(deps) {
     }
 
     let ranHash = ''
+    let sourceName = '' // 오류 메시지에 나오는 파일 이름(Java 는 공개 클래스 이름이라 풀이 파일 이름과 다를 수 있다)
     const done = (async () => {
       const read = solutionFiles.readSolution(request.root, request.problemId, request.fileName)
       if (!read.ok) return prepareFailure(read.error, '풀이 파일을 읽을 수 없습니다 (' + read.error + ')')
@@ -73,6 +74,7 @@ function createRunService(deps) {
         if (prepared.noInteractive) interactive = false
         // 오류 메시지에 임시 폴더 경로가 길게 나오지 않게 파일 이름만 남긴다.
         const clean = (text) => text.split(dir + path.sep).join('')
+        sourceName = prepared.writes[0].name
         for (const w of prepared.writes) fs.writeFileSync(path.join(dir, w.name), w.content, 'utf8')
 
         const exec = async (step, input, streaming) => {
@@ -157,7 +159,7 @@ function createRunService(deps) {
           // 임시 폴더 정리에 실패해도 결과에는 영향이 없다(다음 실행은 새 폴더를 쓴다).
         }
       }
-    })().then((r) => (r && typeof r === 'object' ? { ...r, codeHash: ranHash } : r))
+    })().then((r) => (r && typeof r === 'object' ? { ...r, codeHash: ranHash, sourceName } : r))
 
     return {
       done,

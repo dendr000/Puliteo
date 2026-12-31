@@ -89,6 +89,7 @@
 
     let lastError = ''
     let saving = false
+    let runCode = null // 케이스를 실행한 코드의 사본(컴파일 오류의 줄 번호를 맞추는 데 쓴다)
     let runProblem = null // 케이스를 실행 중인 문제. 실행 중에 다른 문제로 옮길 수 있다
     const editedDuringRun = new Set() // 실행 중에 고친 케이스: 돌아온 결과는 고치기 전 것이다
 
@@ -344,6 +345,7 @@
           hooks.onStatus(prefix + text, 'fail')
           if (r.phase === 'compile') hooks.showMessage(prefix + text + detail)
         }
+        if (r.phase === 'compile' || r.phase === 'cases') hooks.onResult(runCode, r)
       }
     }
 
@@ -368,6 +370,7 @@
       }
       if (problemId !== target.problem.id) return // 준비하는 사이 다른 문제로 옮김
       runProblem = target.problem
+      runCode = hooks.snapshot()
       results = new Map()
       editedDuringRun.clear()
       renderList()

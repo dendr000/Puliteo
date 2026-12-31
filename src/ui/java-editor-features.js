@@ -22,7 +22,8 @@
   }
 
   // 편집기 하나에 타입 오타·import 점검을 붙인다. 글자를 멈추고 0.4초 뒤에 다시 점검한다.
-  function attachDiagnostics(monaco, editor) {
+  // isCovered(줄): 컴파일 오류가 이미 표시된 줄인가. 그런 줄의 간이 오류는 숨긴다. 반환: { refresh() }
+  function attachDiagnostics(monaco, editor, isCovered) {
     let timer = null
     function update() {
       const model = editor.getModel()
@@ -31,7 +32,10 @@
         monaco.editor.setModelMarkers(model, 'academicrunner', [])
         return
       }
-      const markers = window.javaDiagnostics.analyzeAll(model.getValue()).map((d) => {
+      // 알맞은 이름을 알려 주는 오류("...를 잘못 쓴 것 아닌가요?")는 컴파일러에 없는 정보라 함께 보여 준다.
+      const isExtra = (d) => d.severity !== 'error' || d.message.includes('잘못 쓴 것 아닌가요')
+      const found = window.javaDiagnostics.analyzeAll(model.getValue()).filter((d) => isExtra(d) || !isCovered(model.getPositionAt(d.start).lineNumber))
+      const markers = found.map((d) => {
         const start = model.getPositionAt(d.start)
         const end = model.getPositionAt(d.end)
         return {
@@ -53,6 +57,7 @@
     editor.onDidChangeModelContent(later)
     editor.onDidChangeModel(update)
     update()
+    return { refresh: later }
   }
 
   window.javaEditorFeatures = { registerParamHints, attachDiagnostics }

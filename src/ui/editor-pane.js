@@ -42,6 +42,7 @@
     let monaco = null
     let editor = null
     let model = null
+    let marks = null // 컴파일 오류 밑줄(compile-marks.js)
     let current = null // { problem, level, file }
     let baseMtime = 0 // 마지막으로 읽거나 저장했을 때의 파일 수정 시각
     let applying = false // 코드로 내용을 바꾸는 중(사용자 입력이 아님)
@@ -251,7 +252,9 @@
         tabCompletion: 'on', // 단축 입력을 친 뒤 Tab 으로 펼침
         detectIndentation: false, // 파일 내용에서 탭 칸 수를 짐작하지 않고 설정값을 쓴다
       })
-      window.javaEditorFeatures.attachDiagnostics(monaco, editor)
+      let diagnostics = null
+      marks = window.createCompileMarks(monaco, editor, () => diagnostics.refresh())
+      diagnostics = window.javaEditorFeatures.attachDiagnostics(monaco, editor, marks.hasErrorAt)
       // Java: List< 처럼 타입 뒤에 < 를 치면 > 를 자동으로 닫고, 이미 있는 > 를 치면 덮어쓴다.
       editor.onDidType((text) => {
         if (!current || current.file.language !== 'java') return
@@ -403,6 +406,21 @@
         return openFile(problem, level, problem.files.find((x) => x.language === want) || problem.files.find((x) => x.language === 'java') || problem.files[0])
       },
       flush: () => saver.flush(),
+      // 지금 코드의 사본. 실행 결과가 돌아왔을 때 그사이 코드가 바뀌었는지 비교하는 데 쓴다.
+      snapshot: () => (current && model ? { problemId: current.problem.id, fileName: current.file.name, language: current.file.language, code: model.getValue(), modelId: model.id, version: model.getVersionId() } : null),
+      // 컴파일 오류를 밑줄로 보여 준다(빈 목록이면 지운다). 결과를 기다리는 사이 코드나 파일이 바뀌었으면 줄이 어긋나므로 하지 않는다.
+      showCompileErrors(snapshot, errors) {
+        if (model && marks && model.id === snapshot.modelId && model.getVersionId() === snapshot.version) marks.set(errors)
+      },
+      // 그 파일이 열려 있으면 해당 자리로 커서를 옮긴다. 열려 있지 않으면 false.
+      goTo(snapshot, line, column) {
+        if (!current || !model || current.problem.id !== snapshot.problemId || current.file.name !== snapshot.fileName) return false
+        const position = model.validatePosition({ lineNumber: line, column })
+        editor.setPosition(position)
+        editor.revealPositionInCenterIfOutsideViewport(position)
+        editor.focus()
+        return true
+      },
       // 편집기의 현재 코드 전체(저장 여부와 상관없이 화면에 보이는 그대로)
       getText: () => (model ? model.getValue() : ''),
       // 메뉴에서 편집기 기본 기능을 부른다(실행 취소, 찾기 등). name: Monaco 동작 id

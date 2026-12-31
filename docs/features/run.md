@@ -41,11 +41,13 @@
 - 한 번에 하나만 실행합니다. 앱을 닫으면 돌고 있던 프로세스도 종료합니다.
 - 문제 폴더에는 아무것도 쓰지 않습니다. 컴파일·실행은 임시 폴더(`ar-run-...`)에서 하고 끝나면 지웁니다.
 - 컴파일 오류 메시지에서는 임시 폴더 경로를 떼고 `Main.java:8: error` 처럼 보여 줍니다.
+- 밑줄이 있는 위치 표시(`Main.java:8`, `File "Main.py", line 3`, `2번째 문, 3번째 줄`)를 누르면 편집기의 그 줄로 갑니다. `Tab` 으로 옮겨 가서 `Enter` 를 눌러도 됩니다. 실행 중에 난 오류도 됩니다. 다른 파일을 열어 둔 상태면 어느 파일을 열어야 하는지 알려 줍니다(`src/ui/output-links.js`). 케이스 탭 안의 실행 오류 글자는 아직 누를 수 없습니다.
+- 컴파일 오류는 편집기에 밑줄로도 보입니다([editor.md](editor.md)).
 
 ## Java 실행 방식
 
 1. 소스에서 `public class 이름` 을 찾아 임시 폴더에 `이름.java` 로 씁니다(공개 클래스가 없으면 원래 파일 이름).
-2. `javac -encoding UTF-8 -d 임시폴더` 로 컴파일.
+2. `javac -encoding UTF-8 -d 임시폴더` 로 컴파일. `-XDshould-stop.ifError=FLOW` 를 붙여 여러 종류의 오류를 한 번에 받습니다.
 3. `java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp 임시폴더 클래스` 로 실행. 입력은 BOM 없는 UTF-8 로 직접 전달합니다.
 4. JDK 는 `JAVA_HOME` → `PATH` 순으로 찾고, 없으면 "JDK(javac)를 찾을 수 없습니다" 안내가 나옵니다.
 

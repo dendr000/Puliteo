@@ -57,6 +57,15 @@
 
 - 간이 점검이라 확실한 것만 표시합니다. 이름이 아는 타입과 많이 다르면(라이브러리 클래스일 수 있어) 표시하지 않고, 같은 파일에 만든 클래스·상수·타입 매개변수(T)·문자열·주석 속 글자는 무시합니다. 진짜 컴파일 오류 확인은 컴파일 확인(F6)으로 합니다.
 
+### 컴파일 오류 밑줄
+컴파일 확인(F6)이나 실행(F5, F7)에서 컴파일 오류가 나오면 그 자리에 밑줄이 생깁니다(빨강은 오류, 노랑은 경고). 여섯 언어 모두 됩니다.
+
+- 밑줄에 마우스를 올리면 설명이 나옵니다. 자주 나오는 오류는 한국어 설명이 먼저 나오고, 그 아래에 컴파일러가 쓴 원문이 나옵니다. `F8` 로 다음 오류로 갑니다.
+- 고친 줄의 밑줄은 바로 사라지고, 나머지는 줄을 넣거나 지워도 따라 움직입니다. 정말 고쳐졌는지는 `F6` 을 다시 눌러 확인합니다.
+- Python 과 JavaScript 는 보통 첫 문법 오류 하나만 알려 줍니다. SQL 은 자리를 알 수 없어 오류가 난 문장 전체에 긋습니다.
+- 컴파일하는 사이에 코드를 고치면 줄이 어긋날 수 있어 밑줄을 긋지 않습니다.
+- 같은 줄에 컴파일 오류가 있으면 위의 간이 점검 오류는 숨깁니다. 단, 알맞은 이름을 알려 주는 것은 함께 보여 줍니다.
+
 내가 만든 클래스도 제안합니다. `Person p` 라면 `p.` 에서 그 클래스의 필드와 메서드(인자·반환 타입 포함)가, 클래스 안에서 `this.` 를 치면 그 클래스의 멤버가, `Person.` 에서는 static 멤버와 enum 상수가 나옵니다. `p.name.` `p.getName().` 처럼 이어 붙여도 필드·메서드의 타입을 따라갑니다. 같은 파일 안의 선언만 읽는 간이 분석이라 다른 파일의 클래스, 제네릭 안의 타입(`List<Person>` 의 `get(0).`), 상속받은 멤버는 아직 모릅니다. 진짜 언어 서버(jdtls)는 설치본이 매우 커져서 쓰지 않았습니다.
 
 점이 없을 때(`ma` + `Ctrl+Space`)는 같은 파일에 나온 이름(변수·메서드)과 언어 예약어, 자주 쓰는 클래스(String, ArrayList 등)를 보여 줍니다. SQL 은 ORDER BY, GROUP BY, INSERT INTO, LEFT JOIN, IS NULL 처럼 여러 단어로 된 문법도 한 항목으로 제안하며, 자주 쓰는 문법(SELECT, WHERE, ORDER BY, GROUP BY, JOIN 등)이 `ord`·`sel` 같은 단축 입력과 짧은 낱말(OR, IS, IN)보다 위에 나옵니다(예: `or` 를 치면 ORDER BY 가 맨 위). 파일에 나온 열·표 이름(score, student 등)은 예약어보다 위에 나오고, `ORDER BY ` 뒤처럼 글자 없이 Ctrl+Space 를 눌러도 그 이름들이 먼저 나옵니다(공백만 쳤을 때 저절로 뜨게 하면 Enter 로 줄바꿈하려다 잘못 들어가서 직접 열게 했습니다). 순서는 `member-completion.js` 의 언어별 자주 쓰는 목록으로 정합니다. 편집기 기본 제안은 언어 서버 없이는 동작하지 않아 꺼 두고 `member-completion.js` 가 대신 합니다.
@@ -97,6 +106,7 @@
 - `electron/core/close-guard.js` 창 닫기 순서, `src/ui/leave-guard.js` 떠나기 전 저장과 확인, `src/ui/confirm-dialog.js` 확인 창(앱의 모든 확인이 이 창을 쓴다. 저장 안 된 내용을 버리는 확인은 Enter 가 취소, 직접 고른 삭제·되돌리기는 Enter 가 확인)
 - `src/ui/editor-pane.js` 편집 영역(탭, 상태, 버튼, 충돌 안내), `src/ui/monaco-loader.js` 편집기 불러오기
 - `src/ui/java-classes.js` 내 클래스 필드·메서드 읽기, `src/ui/member-data.js` 점 자동 완성 목록과 종류 짐작, `src/ui/member-completion.js` Monaco 에 등록
+- `src/ui/compile-errors.js` 오류 글자에서 줄·칸·설명 읽기, `src/ui/compile-marks.js` 밑줄로 표시
 - `src/ui/snippet-data.js` 스니펫 목록(순수 데이터), `src/ui/snippets.js` Monaco 에 등록
 - `scripts/vendor-monaco.js` Monaco 복사(언어 서비스·번역·소스맵 제외, 약 5MB)
 

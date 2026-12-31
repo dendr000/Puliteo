@@ -37,6 +37,9 @@
   const runPanel = window.createRunPanel(api, {
     prepareRun: () => editorPane.prepareRun(),
     currentFile: () => editorPane.currentFile(),
+    snapshot: () => editorPane.snapshot(),
+    showCompileErrors: (snapshot, errors) => editorPane.showCompileErrors(snapshot, errors),
+    goTo: (snapshot, line, column) => editorPane.goTo(snapshot, line, column),
   })
   const editorSettings = window.editorSettingsLib.createEditorSettings(window.localStorage)
   editorPane = window.createEditorPane(workspace, api, {

@@ -41,7 +41,8 @@ function prepare(job, tools) {
   // package 선언이 있으면 클래스가 하위 폴더에 생겨 java 가 못 찾으므로 공백으로 지운다(줄 번호는 그대로).
   const content = stripPackage(job.source)
   const writes = [{ name: sourceName, content }]
-  const compileArgs = ['-encoding', 'UTF-8', '-Xlint:none', '-d', job.dir, path.join(job.dir, sourceName)]
+  // should-stop: 없는 이름 같은 오류가 있어도 return 빠짐·초기화 오류까지 한 번에 알려 준다(javac 내부 옵션. 모르는 javac 는 무시한다).
+  const compileArgs = ['-XDshould-stop.ifError=FLOW', '-encoding', 'UTF-8', '-Xlint:none', '-d', job.dir, path.join(job.dir, sourceName)]
   const steps = []
 
   const wantsHarness = job.mode === 'run' && job.kind === 'function' && Array.isArray(job.cases)
