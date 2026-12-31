@@ -271,6 +271,9 @@
     commentLine: () => editorPane.trigger('editor.action.commentLine'),
     quickFix: () => editorPane.trigger('editor.action.quickFix'),
     reindent: () => editorPane.reindent(),
+    renameSymbol: () => editorPane.triggerJava('editor.action.rename'),
+    goToDefinition: () => editorPane.triggerJava('editor.action.revealDefinition'),
+    outline: () => editorPane.triggerJava('editor.action.quickOutline'),
   })
   window.installShortcuts()
   window.createMenubar(document.body)

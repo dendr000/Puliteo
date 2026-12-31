@@ -129,6 +129,27 @@
 - 괄호 짝이 안 맞거나 따옴표가 닫히지 않았으면 바꾸지 않고 몇 번째 줄인지 알립니다.
 - `Ctrl+Z` 한 번이면 되돌아갑니다. 저장할 때 저절로 정리하지는 않습니다.
 
+## 이름 바꾸기·정의로 가기·메서드 목록 (Java)
+
+정의(선언)는 `int sum` 처럼 이름을 처음 만든 곳입니다. 세 기능 모두 지금 연 Java 파일 안에서만 됩니다.
+
+| 키 | 하는 일 |
+|---|---|
+| `F2` | 커서가 놓인 이름을 한 번에 바꿉니다. 새 이름을 쓰고 `Enter` 를 누릅니다. `Ctrl+Z` 한 번이면 되돌아갑니다. |
+| `F12`, `Ctrl+클릭` | 그 이름을 선언한 곳으로 갑니다. |
+| `Ctrl+Shift+O` | 클래스·메서드·필드 목록을 띄웁니다. 이름 일부를 쓰고 `Enter` 를 누르면 그곳으로 갑니다. |
+
+이름 바꾸기는 글자가 같은 것이 아니라 **같은 것을 가리키는 이름만** 바꿉니다. 다른 메서드에 있는 같은 이름의 변수, 문자열, 주석은 그대로입니다. 아래 경우에는 바꾸지 않고 이유를 커서 옆에 알립니다.
+
+- `main`, `solution`, `Main`, `Solution`: 실행과 채점이 이 이름을 찾습니다.
+- `toString`, `run` 처럼 물려받은(상속받은) 메서드, 이름이 같은 메서드가 여러 개일 때.
+- `instanceof` 로 만든 변수와 `record` 의 항목.
+- 같은 이름이 무엇을 가리키는지 알아내지 못한 줄이 있을 때(몇 번째 줄인지 알립니다).
+- 새 이름이 자바 예약어거나 이미 쓰는 이름이라 뜻이 달라질 때.
+- 괄호나 따옴표 짝이 안 맞을 때.
+
+다른 언어에서는 `Ctrl+F2` 로 같은 글자를 모두 선택해 고칩니다. 이때는 글자만 보므로 다른 변수도 함께 바뀔 수 있습니다.
+
 ## 문제를 옮겼다 돌아왔을 때
 
 다른 문제나 언어 탭에 다녀와도 커서·스크롤 위치와 되돌리기(`Ctrl+Z`) 기록이 그대로 남습니다.
@@ -163,6 +184,7 @@
 - `src/ui/java-classes.js` 내 클래스 필드·메서드 읽기, `src/ui/member-data.js` 점 자동 완성 목록과 종류 짐작, `src/ui/member-completion.js` Monaco 에 등록
 - `src/ui/compile-errors.js` 오류 글자에서 줄·칸·설명 읽기, `src/ui/compile-marks.js` 밑줄로 표시
 - `src/ui/reindent.js` 들여쓰기 계산, `src/ui/code-tokens.js` 코드를 조각으로 나누기
+- `src/ui/java-symbols.js` 선언과 쓰인 자리 연결, `src/ui/java-rename.js` 이름 바꾸기·정의·목록 계산, `src/ui/java-navigation.js` Monaco 에 등록
 - `src/ui/model-cache.js` 최근 파일의 되돌리기 기록과 커서 자리
 - `src/ui/java-imports.js` import 자리 계산, `src/ui/java-quick-fix.js` 빠른 수정
 - `src/ui/live-check.js` 자동 점검 시점, `electron/core/check-service.js` 컴파일만 하는 점검
@@ -171,4 +193,4 @@
 
 ## 시험
 
-`test/solution-files.test.js`(읽기·BOM·경로 조작·저장·충돌·되돌리기, 임시 폴더), `test/snippet-data.test.js`(스니펫 목록 형식: 중복·닫힘·필수 항목), `test/monaco-korean.test.js`(한국어 번역 불러오기), `test/reindent.test.js`(들여쓰기 정리), `test/model-cache.test.js`(최근 파일 기억), `test/autosaver.test.js`(가짜 시계로 지연·연속 입력·실패·저장 중 재편집). 편집기 화면은 개발 실행에서 실제 마우스·키 입력으로 확인했습니다(자동 저장, 외부 변경, 충돌, 되돌리기, 복사, 문제 이동 시 저장, 라이트/다크).
+`test/solution-files.test.js`(읽기·BOM·경로 조작·저장·충돌·되돌리기, 임시 폴더), `test/snippet-data.test.js`(스니펫 목록 형식: 중복·닫힘·필수 항목), `test/monaco-korean.test.js`(한국어 번역 불러오기), `test/reindent.test.js`(들여쓰기 정리), `test/java-rename.test.js`(이름을 하나씩 바꾼 코드를 실제로 컴파일하고, 모두 바꾼 코드는 실행해 출력 비교), `test/model-cache.test.js`(최근 파일 기억), `test/autosaver.test.js`(가짜 시계로 지연·연속 입력·실패·저장 중 재편집). 편집기 화면은 개발 실행에서 실제 마우스·키 입력으로 확인했습니다(자동 저장, 외부 변경, 충돌, 되돌리기, 복사, 문제 이동 시 저장, 라이트/다크).

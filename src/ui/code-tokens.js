@@ -1,5 +1,5 @@
 // Copyright (c) dendr000. MIT License.
-// Java·JavaScript·C·C++ 코드를 낱말·기호·문자열·주석으로 나눈다(들여쓰기 정리용). 화면(DOM)을 모르는 순수 함수.
+// Java·JavaScript·C·C++ 코드를 낱말·기호·문자열·주석으로 나눈다(들여쓰기 정리와 Java 이름 찾기용). 화면(DOM)을 모르는 순수 함수.
 // 문자열·주석·정규식 속 괄호를 코드로 읽지 않는 것이 목적이다.
 (function (root) {
   // 이 낱말 뒤의 / 는 나누기가 아니라 정규식의 시작이다(JavaScript).
@@ -49,22 +49,24 @@
   }
 
   // text 의 줄바꿈은 \n 이어야 한다.
-  // 반환: { tokens: [{ type: 'word' | 'op' | 'text' | 'comment' | 'directive', text, line, endLine }] } (줄은 0부터)
+  // 반환: { tokens: [{ type: 'word' | 'op' | 'text' | 'comment' | 'directive', text, line, endLine, column }] } (줄과 칸은 0부터)
   // 닫히지 않은 문자열·주석이 있으면 { errorLine }
   function tokenize(text, language) {
     const isC = language === 'c' || language === 'cpp'
     const tokens = []
     let line = 0
     let at = 0
+    let lineStart = 0
     let lineHasToken = false
     let previous = null // 주석을 뺀 바로 앞 조각
 
     function push(type, value) {
       const breaks = value.split('\n').length - 1
-      const token = { type, text: value, line, endLine: line + breaks }
+      const token = { type, text: value, line, endLine: line + breaks, column: at - lineStart }
       tokens.push(token)
       if (type !== 'comment') previous = token
       line += breaks
+      if (breaks > 0) lineStart = at + value.lastIndexOf('\n') + 1
       at += value.length
       lineHasToken = true
     }
@@ -75,6 +77,7 @@
       if (c === '\n') {
         line++
         at++
+        lineStart = at
         lineHasToken = false
         continue
       }

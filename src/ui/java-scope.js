@@ -207,7 +207,7 @@
     return true
   }
 
-  const api = { analyzeScope, canAnalyze, tokenize }
+  const api = { analyzeScope, canAnalyze, tokenize, KEYWORDS, PRIMS }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else root.javaScope = api
 })(typeof window !== 'undefined' ? window : globalThis)

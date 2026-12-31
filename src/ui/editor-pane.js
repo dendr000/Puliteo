@@ -4,6 +4,7 @@
 (function () {
   const LANGUAGE_KEY = 'academicrunner.language'
   const MONACO_LANGUAGE = { java: 'java', python: 'python', javascript: 'javascript', c: 'c', cpp: 'cpp', sql: 'sql' }
+  const RENAME_JAVA_ONLY = '이름 바꾸기는 Java 만 됩니다. Ctrl+F2 로 같은 글자를 모두 고칠 수 있습니다'
   const STATE_TEXT = { clean: '저장됨', dirty: '저장 대기 중...', saving: '저장 중...', error: '저장 실패' }
   const POLL_MS = 1500
   const BACKUP_FAILED_TEXT = '이전 코드를 백업하지 못해 그대로 두었습니다'
@@ -99,6 +100,14 @@
       statusEl.textContent = message
       clearTimeout(statusTimer)
       statusTimer = setTimeout(() => renderStatus(saver.state), 2500)
+    }
+
+    // 커서 옆에 잠깐 띄우는 안내. 긴 글을 상태 칸에 쓰면 버튼이 다음 줄로 밀린다.
+    function notice(message) {
+      const bubble = editor && editor.getContribution('editor.contrib.messageController')
+      if (!bubble) return flash(message)
+      editor.focus()
+      setTimeout(() => bubble.showMessage(message, editor.getPosition()), 0) // 이름 입력 칸이 닫힌 다음에 띄운다
     }
 
     function showBanner(message, actions) {
@@ -290,6 +299,7 @@
       window.registerSnippets(monaco, importEditsFor)
       window.registerMemberCompletion(monaco, importEditsFor)
       window.javaQuickFix.registerQuickFix(monaco)
+      window.registerJavaNavigation(monaco, notice)
       window.javaEditorFeatures.registerParamHints(monaco)
       editor = monaco.editor.create(host, {
         theme: themeName(),
@@ -305,6 +315,8 @@
         tabCompletion: 'on', // 단축 입력을 친 뒤 Tab 으로 펼침
         detectIndentation: false, // 파일 내용에서 탭 칸 수를 짐작하지 않고 설정값을 쓴다
       })
+      // 다른 언어에는 이름 바꾸기가 없어 F2 가 반응하지 않으므로 대신 쓸 방법을 알린다.
+      editor.addCommand(monaco.KeyCode.F2, () => notice(RENAME_JAVA_ONLY), "editorLangId != 'java'")
       let diagnostics = null
       marks = window.createCompileMarks(monaco, editor, () => diagnostics.refresh())
       diagnostics = window.javaEditorFeatures.attachDiagnostics(monaco, editor, marks.hasErrorAt)
@@ -503,6 +515,11 @@
         if (!editor) return
         editor.focus()
         editor.trigger('menu', name, null)
+      },
+      // Java 에서만 되는 편집기 기능을 메뉴에서 부른다. 다른 언어면 안 되는 이유를 보여 준다.
+      triggerJava(name) {
+        if (current && current.file.language !== 'java') notice(name === 'editor.action.rename' ? RENAME_JAVA_ONLY : '이 기능은 Java 에서만 됩니다')
+        else this.trigger(name)
       },
       // 글자 크기: delta 만큼 키우거나(양수) 줄이고(음수), 0 이면 기본(14)으로. 8~40 으로 제한한다.
       changeFontSize(delta) {
