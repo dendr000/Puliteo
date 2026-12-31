@@ -131,3 +131,43 @@ test('저장소를 못 써도(예외) 동작한다', () => {
   assert.deepStrictEqual(km.set('run', 'F9'), { ok: true })
   assert.strictEqual(km.get('run'), 'F9')
 })
+test('보조 키(also): 서로도, 기본 키와도, 편집 기본 키와도 겹치지 않는다', () => {
+  const also = ACTIONS.filter((a) => a.also)
+  assert.deepStrictEqual(Object.fromEntries(also.map((a) => [a.id, a.also])), {
+    quickFix: 'Alt+Enter', renameSymbol: 'Shift+F6', goToDefinition: 'Ctrl+B', reindent: 'Ctrl+Alt+L', selectNextMatch: 'Alt+J',
+  })
+  const taken = ACTIONS.flatMap((a) => [a.key, a.fixed]).filter(Boolean)
+  for (const a of also) {
+    assert.ok(checkAllowed(a.also).ok, a.also)
+    assert.ok(!taken.includes(a.also), a.also)
+  }
+  assert.strictEqual(new Set(also.map((a) => a.also)).size, also.length)
+})
+
+test('보조 키는 원래 키와 따로 찾고, 메뉴에는 둘 다 보여 준다', () => {
+  const km = createKeymap(fakeStorage())
+  assert.strictEqual(km.alsoFor('Shift+F6'), 'renameSymbol')
+  assert.strictEqual(km.actionFor('Shift+F6'), null)
+  assert.strictEqual(km.alsoFor('F2'), null)
+  assert.strictEqual(km.chordText('renameSymbol'), 'F2, Shift+F6')
+  assert.strictEqual(km.chordText('reindent'), 'Alt+Shift+F, Ctrl+Alt+L')
+  assert.strictEqual(km.chordText('find'), 'Ctrl+F')
+  assert.strictEqual(km.chordText('nextProblem'), 'Ctrl+Shift+↓')
+  assert.strictEqual(km.chordText('about'), '')
+  assert.strictEqual(km.chordText('nope'), '')
+})
+
+test('사용자가 다른 동작에 지정한 키가 보조 키보다 먼저다', () => {
+  const st = fakeStorage('{"run":"Shift+F6"}')
+  const km = createKeymap(st)
+  assert.strictEqual(km.actionFor('Shift+F6'), 'run')
+  assert.strictEqual(km.alsoFor('Shift+F6'), null)
+  assert.strictEqual(km.chordText('renameSymbol'), 'F2')
+  km.reset('run')
+  assert.strictEqual(km.alsoFor('Shift+F6'), 'renameSymbol')
+  // 원래 키를 지워도 보조 키는 남고, 보조 키를 원래 키로 정하면 한 번만 보인다.
+  km.set('reindent', '')
+  assert.strictEqual(km.chordText('reindent'), 'Ctrl+Alt+L')
+  km.set('reindent', 'Ctrl+Alt+L')
+  assert.strictEqual(km.chordText('reindent'), 'Ctrl+Alt+L')
+})

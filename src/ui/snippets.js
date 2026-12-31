@@ -2,6 +2,9 @@
 // 편집기에 단축 입력(스니펫) 자동완성을 등록한다. 목록은 snippet-data.js, 여기서는 Monaco 에 연결만 한다.
 (function () {
   let registered = false
+  // 값에 딸린 이름을 쓰는 자리(x. 등)의 바로 앞 글자. 여기에 문장을 넣으면 x.System.out... 처럼 코드가 깨진다.
+  const MEMBER_ACCESS = { java: /(\.|::)\s*$/, c: /(\.|->)\s*$/, cpp: /(\.|->)\s*$/ }
+  const DOT = /\.\s*$/
 
   // importEditsFor(model, position): 자동 import 계산 함수를 만든다(member-completion.js 와 같은 것)
   function registerSnippets(monaco, importEditsFor) {
@@ -12,6 +15,8 @@
       monaco.languages.registerCompletionItemProvider(language, {
         provideCompletionItems(model, position) {
           const word = model.getWordUntilPosition(position)
+          const before = model.getValueInRange({ startLineNumber: position.lineNumber, startColumn: 1, endLineNumber: position.lineNumber, endColumn: word.startColumn })
+          if ((MEMBER_ACCESS[language] || DOT).test(before)) return { suggestions: [] }
           const range = {
             startLineNumber: position.lineNumber,
             endLineNumber: position.lineNumber,

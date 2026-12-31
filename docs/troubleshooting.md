@@ -141,3 +141,9 @@
 - 증상: 입력 탭에 `CREATE TABLE student(...)` 로 표를 직접 만들었는데 F6 이 `no such column` 을 알림. F5 실행은 정상
 - 원인: 컴파일 확인에는 입력 탭의 SQL 을 넘기지 않아 이름이 같은 기본 데이터 표로 확인함
 - 해결: SQL 은 컴파일 확인에도 입력 탭의 SQL 을 넘김 (`electron/core/run-service.js`)
+
+## 점 뒤에서 `sout` 을 고르면 코드가 깨짐 (2026-12-31, 해결)
+
+- 증상: `sum.sout` 에서 단축 입력을 고르면 `sum.System.out.println();` 이 됨. 모든 언어의 단축 입력이 같음
+- 원인: 단축 입력 목록이 커서 앞 글자를 보지 않고 늘 떴음
+- 해결: 점, `->`(C·C++), `::`(Java) 뒤에서는 목록을 내지 않음 (`src/ui/snippets.js`, 시험 `test/snippets.test.js`)

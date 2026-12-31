@@ -3,6 +3,7 @@
 // 화면 코드 없이 순수 함수만 둔다(시험 가능). 저장은 localStorage 에 "바꾼 것만" 둔다.
 (function (root) {
   // key: 기본 키. 빈 글자는 "지정 안 됨".
+  // also: 함께 쓰는 인텔리제이 키. 바꿀 수 없고, 사용자가 다른 동작에 지정하면 그쪽이 먼저다. 코드 칸에 커서가 있을 때만 듣는다(shortcuts.js).
   const ACTIONS = [
     { id: 'chooseRoot', label: '문제 폴더 선택', group: '파일', key: '' },
     { id: 'save', label: '지금 저장', group: '파일', key: 'Ctrl+S' },
@@ -17,11 +18,12 @@
     { id: 'find', label: '찾기', group: '편집', key: '', fixed: 'Ctrl+F' },
     { id: 'replace', label: '바꾸기', group: '편집', key: '', fixed: 'Ctrl+H' },
     { id: 'commentLine', label: '줄 주석 토글', group: '편집', key: '', fixed: 'Ctrl+/' },
-    { id: 'quickFix', label: '빠른 수정 (Java)', group: '편집', key: '', fixed: 'Ctrl+.' },
-    { id: 'renameSymbol', label: '이름 바꾸기 (Java)', group: '편집', key: '', fixed: 'F2' },
-    { id: 'goToDefinition', label: '정의로 가기 (Java)', group: '이동', key: '', fixed: 'F12' },
+    { id: 'quickFix', label: '빠른 수정 (Java)', group: '편집', key: '', fixed: 'Ctrl+.', also: 'Alt+Enter' },
+    { id: 'renameSymbol', label: '이름 바꾸기 (Java)', group: '편집', key: '', fixed: 'F2', also: 'Shift+F6' },
+    { id: 'goToDefinition', label: '정의로 가기 (Java)', group: '이동', key: '', fixed: 'F12', also: 'Ctrl+B' },
     { id: 'outline', label: '메서드 목록 (Java)', group: '이동', key: '', fixed: 'Ctrl+Shift+O' },
-    { id: 'reindent', label: '들여쓰기 정리', group: '편집', key: 'Alt+Shift+F' },
+    { id: 'reindent', label: '들여쓰기 정리', group: '편집', key: 'Alt+Shift+F', also: 'Ctrl+Alt+L' },
+    { id: 'selectNextMatch', label: '같은 글자 하나 더 선택', group: '편집', key: '', fixed: 'Ctrl+D', also: 'Alt+J' },
     { id: 'about', label: '정보', group: '도움말', key: '' },
     { id: 'toggleSidebar', label: '문제 목록 접기/펴기', group: '보기', key: 'Ctrl+M' },
     { id: 'toggleTheme', label: '테마 전환 (시스템/라이트/다크)', group: '보기', key: '' },
@@ -140,6 +142,14 @@
     return null
   }
 
+  // 함께 쓰는 키(also)로 찾는다. 사용자가 그 키를 어디엔가 지정했으면 null.
+  function alsoForChord(map, chord) {
+    if (!chord) return null
+    const action = ACTIONS.find((a) => a.also === chord)
+    const owner = actionForChord(map, chord)
+    return action && (!owner || owner === action.id) ? action.id : null
+  }
+
   // storage: getItem/setItem 이 있는 저장소(없거나 막혀 있어도 동작).
   function createKeymap(storage) {
     let overrides = {}
@@ -167,6 +177,14 @@
       all: () => ({ ...map }),
       isCustom: (id) => id in overrides,
       actionFor: (chord) => actionForChord(map, chord),
+      alsoFor: (chord) => alsoForChord(map, chord),
+      // 메뉴에 보여 줄 키. 함께 쓰는 키가 있으면 둘 다 적는다. 없으면 빈 글자.
+      chordText(id) {
+        const a = BY_ID.get(id)
+        if (!a) return ''
+        const chords = [a.fixed || map[id], alsoForChord(map, a.also) ? a.also : '']
+        return [...new Set(chords.filter(Boolean))].map(displayChord).join(', ')
+      },
       // 결과: { ok: true } 또는 { ok: false, reason, conflict? }
       set(id, chord) {
         if (!BY_ID.has(id)) return { ok: false, reason: '알 수 없는 동작입니다' }

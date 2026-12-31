@@ -166,6 +166,7 @@ Puliteo/
     progress.test.js        진행 상태·통과 기록·집계
     progress-status.test.js 코드 정규화·해시, 시작 코드와 비교
     snippet-data.test.js    스니펫 목록 형식
+    snippets.test.js         점 뒤 등 단축 입력이 뜨면 안 되는 자리
     run-service-sql-c.test.js  SQL 실행·C/C++ 러너 준비 단계
     sql-preset-store.test.js  SQL 기본 데이터 저장소와 묶음 선택
     sql-name.test.js        조회문의 표 이름 감싸기

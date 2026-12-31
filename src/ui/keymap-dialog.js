@@ -90,6 +90,8 @@
       box.setAttribute('aria-label', '단축키 설정')
       box.appendChild(el('h2', 'dialog-title', '단축키 설정'))
       box.appendChild(el('p', 'dialog-sub', '바꿀 항목의 키 칸을 누른 뒤 새 키를 누르세요. Ctrl 또는 Alt 와 함께 누르거나 F1~F12 를 쓸 수 있습니다.'))
+      const also = lib.ACTIONS.filter((a) => a.also).map((a) => lib.displayChord(a.also))
+      box.appendChild(el('p', 'dialog-sub', '코드 칸에서는 인텔리제이 키 ' + also.join(', ') + ' 도 함께 쓸 수 있습니다(메뉴에 표시). 다른 항목에 지정하면 그 항목이 먼저입니다.'))
       const list = el('div', 'keymap-list')
       let group = null
       rows = new Map()

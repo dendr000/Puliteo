@@ -27,6 +27,12 @@
     modal = value
   }
 
+  // 코드 칸에 커서가 있는가. 찾기 창·이름 입력 칸·지문 칸에서는 그 칸이 쓰는 키(Alt+Enter 등)를 빼앗지 않는다.
+  function isTypingCode() {
+    const at = document.activeElement
+    return Boolean(at && at.matches('.monaco-editor .inputarea'))
+  }
+
   function installShortcuts() {
     document.addEventListener(
       'keydown',
@@ -34,7 +40,7 @@
         if (capturing || modal || e.isComposing) return
         const chord = window.keymapLib.chordFromEvent(e)
         if (!chord) return
-        const id = window.keymap.actionFor(chord)
+        const id = window.keymap.actionFor(chord) || (isTypingCode() && window.keymap.alsoFor(chord))
         if (!id || !handlers.has(id)) return
         e.preventDefault()
         e.stopPropagation()
