@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.46.0] - 2026-12-31 16:57
+
+### 추가 (Added)
+- Java 코드 만들기: 클래스 안에서 `Alt+Insert` 를 누르면 그 클래스의 필드로 생성자, 기본 생성자, getter, setter, toString, equals·hashCode 를 만들어 넣음. 필요한 import 도 함께 넣음. 메뉴 편집에도 있음
+
 ## [1.45.0] - 2026-12-31 16:49
 
 ### 추가 (Added)

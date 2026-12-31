@@ -211,6 +211,26 @@
 
 다른 언어에서는 `Ctrl+F2` 로 같은 글자를 모두 선택해 고칩니다. 이때는 글자만 보므로 다른 변수도 함께 바뀔 수 있습니다.
 
+## 코드 만들기 (Java)
+
+클래스 안에 커서를 두고 `Alt+Insert`(메뉴 편집 > 코드 만들기)를 누르면, 그 클래스의 필드(클래스가 가진 변수)로 자주 쓰는 코드를 만들어 줍니다. 위아래 화살표로 고르고 `Enter` 로 넣습니다. `Ctrl+Z` 한 번이면 되돌아갑니다.
+
+| 고르는 것 | 만드는 것 |
+|---|---|
+| 생성자 | 모든 필드를 받아 넣는 생성자. 필드 바로 다음에 들어갑니다. |
+| 기본 생성자 | 아무것도 받지 않는 빈 생성자 |
+| getter, setter | 필드 값을 돌려주는 `getName()`, 바꾸는 `setName(...)`. `boolean` 은 `isOk()` 로 만듭니다. |
+| toString | 필드 값을 글로 보여 주는 메서드. `Person{name=가, age=3}` 모양입니다. |
+| equals 와 hashCode | 필드 값이 모두 같으면 같은 것으로 보게 하는 메서드 한 쌍. `HashSet`, `HashMap` 에 넣을 때 필요합니다. |
+
+- 커서가 든 가장 안쪽 클래스에 만듭니다. 어느 클래스인지는 창 제목에 나옵니다.
+- `static` 필드는 쓰지 않습니다. `final` 필드는 setter 를 만들지 않고, 처음 값이 있으면 생성자에서도 뺍니다.
+- 이미 있는 것은 목록에 나오지 않습니다. getter 는 없는 것만 만듭니다.
+- 배열은 `Arrays.toString`, `Arrays.equals` 로 내용을 보여 주고 비교합니다. `Arrays`, `Objects` 의 import 도 함께 넣습니다.
+- 같은 파일의 부모 클래스가 생성자에서 값을 받으면 그 값도 받아 `super(...)` 로 넘깁니다.
+- enum 에는 getter 와 toString 만, record 와 interface 에는 만들지 않습니다. 괄호 짝이 안 맞는 동안에도 만들지 않고 몇 번째 줄인지 알립니다.
+- 부모 클래스가 다른 파일에 있으면 그 생성자나 메서드를 알 수 없습니다. 넣은 뒤 빨간 줄이 생기면 직접 고치세요.
+
 ## 문제를 옮겼다 돌아왔을 때
 
 다른 문제나 언어 탭에 다녀와도 커서·스크롤 위치와 되돌리기(`Ctrl+Z`) 기록이 그대로 남습니다.
@@ -247,7 +267,7 @@
 - `src/ui/reindent.js` 들여쓰기 계산, `src/ui/code-tokens.js` 코드를 조각으로 나누기
 - `src/ui/java-chain-types.js` 표준 메서드가 돌려주는 타입 표, `src/ui/java-lambda-types.js` 표준 메서드에 넣는 람다의 매개변수 타입, `src/ui/java-cursor.js` 커서 자리의 목록·인수·설명 찾기, `src/ui/java-signature-help.js` Monaco 에 등록
 - `src/ui/java-postfix.js` 뒤에 붙이는 단축 입력(식의 범위 찾기, 넣을 코드 만들기), `src/ui/java-expression-type.js` 계산식의 종류 구하기
-- `src/ui/java-symbols.js` 선언과 쓰인 자리 연결, `src/ui/java-rename.js` 이름 바꾸기·정의·목록 계산, `src/ui/java-usages.js` 쓰인 곳과 값을 바꾸는 곳 찾기, `src/ui/java-navigation.js` Monaco 에 등록
+- `src/ui/java-symbols.js` 선언과 쓰인 자리 연결, `src/ui/java-rename.js` 이름 바꾸기·정의·목록 계산, `src/ui/java-usages.js` 쓰인 곳과 값을 바꾸는 곳 찾기, `src/ui/java-generate.js` 코드 만들기 계산, `src/ui/generate-dialog.js` 만들 것을 고르는 창, `src/ui/java-navigation.js` Monaco 에 등록
 - `src/ui/model-cache.js` 최근 파일의 되돌리기 기록과 커서 자리
 - `src/ui/java-imports.js` import 자리 계산, `src/ui/java-quick-fix.js` 빠른 수정
 - `src/ui/live-check.js` 자동 점검 시점, `electron/core/check-service.js` 컴파일만 하는 점검

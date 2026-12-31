@@ -248,6 +248,30 @@
       flash(result.edits.length > 0 ? `들여쓰기를 맞췄습니다 (${result.edits.length}줄)` : '들여쓰기가 이미 맞습니다')
     }
 
+    // 코드 만들기: 커서가 든 클래스에 넣을 것을 고르게 하고 넣는다.
+    async function generate() {
+      if (!current || !model) return
+      if (current.file.language !== 'java') return notice('이 기능은 Java 에서만 됩니다')
+      const target = model
+      const place = () => [target.getValue(), target.getOffsetAt(editor.getPosition())]
+      const choices = window.javaGenerate.choicesAt(...place())
+      if (!choices.ok) return notice(choices.reason)
+      if (choices.items.length === 0) return notice(`${choices.className} 클래스에는 더 만들 것이 없습니다`)
+      const id = await window.generateDialog.open(`${choices.className} 클래스에 코드 만들기`, choices.items)
+      if (model !== target) return
+      editor.focus()
+      if (!id) return
+      const result = window.javaGenerate.generateAt(...place(), id, target.getOptions().tabSize)
+      if (!result.ok) return notice(result.reason)
+      const at = (offset) => target.getPositionAt(offset)
+      editor.pushUndoStop()
+      editor.executeEdits('generate', result.edits.map((e) => ({ range: monaco.Range.fromPositions(at(e.from), at(e.to)), text: e.text })))
+      editor.pushUndoStop()
+      editor.setPosition(at(result.cursor))
+      editor.revealPositionInCenterIfOutsideViewport(at(result.cursor))
+      flash(`코드를 넣었습니다: ${result.label}`)
+    }
+
     async function copyAll() {
       if (!model) return
       const text = model.getValue()
@@ -563,6 +587,7 @@
       },
       copyAll,
       reindent,
+      generate,
       restore,
       get isOpen() {
         return current !== null

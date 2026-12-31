@@ -161,6 +161,32 @@
 
 .dialog-bar { display: flex; align-items: center; gap: 8px; }
 
+/* 하나를 고르는 창(코드 만들기) */
+.choice-box { width: min(480px, 100%); }
+.choice-list { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
+.choice-item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.choice-item:focus { color: var(--accent-contrast); background: var(--accent); outline: none; }
+.choice-label { flex: none; }
+.choice-detail { flex: 1; min-width: 0; overflow: hidden; color: var(--text-muted); font-size: 12px; text-align: right; text-overflow: ellipsis; }
+.choice-item:focus .choice-detail { color: inherit; }
+
 /* 제출 전 점검 창 */
 .submit-box { width: min(560px, 100%); }
 .check-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; overflow-y: auto; }

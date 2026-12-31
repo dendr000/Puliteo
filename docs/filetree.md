@@ -73,6 +73,7 @@ Puliteo/
     ui/monaco-loader.js   Monaco 불러오기
     ui/leave-guard.js     떠나기 전 저장과 확인(순수 로직)
     ui/confirm-dialog.js  앱 디자인의 확인 창
+    ui/generate-dialog.js 만들 코드를 고르는 창
     ui/autosaver.js       자동 저장 조율(순수 로직)
     ui/cases-panel.js     케이스 탭(목록·편집·전부 실행·결과)
     ui/run-panel.js       실행 패널(입력·출력 탭, 실행·중지·컴파일, 단축키)
@@ -100,6 +101,7 @@ Puliteo/
     ui/java-symbols.js    Java 선언과 쓰인 자리를 연결(순수 함수)
     ui/java-rename.js     이름 바꾸기·정의 찾기·메서드 목록 계산(순수 함수)
     ui/java-usages.js     같은 변수가 쓰인 곳 찾기(강조, 쓰인 곳 찾기용. 순수 함수)
+    ui/java-generate.js   생성자·getter·setter·toString·equals 만들기(순수 함수)
     ui/java-navigation.js 위 기능을 Monaco 에 연결(F2, F12, Shift+F12, Ctrl+Shift+O, 강조)
     ui/java-cursor.js     커서 자리의 제안 목록·인수·메서드 설명 찾기(순수 함수)
     ui/java-expression-type.js 계산식(a + b 등)의 종류 구하기(순수 함수)
@@ -145,6 +147,7 @@ Puliteo/
     java-postfix.test.js    뒤에 붙이는 단축 입력으로 만든 코드를 실제로 컴파일, 계산식의 종류를 Java 와 대조
     java-rename.test.js     이름을 바꾼 코드를 실제로 컴파일·실행해 비교, 정의 찾기, 메서드 목록
     java-usages.test.js     쓰인 곳이 이름 바꾸기와 같은지, 값을 바꾸는 곳 구분
+    java-generate.test.js   만든 코드의 모양과 자리, 실제로 컴파일·실행
     fixtures/java-rename/   위 시험에 쓰는 지어낸 Java 코드
     reindent.test.js        들여쓰기 정리
     model-cache.test.js     최근 파일 기억(개수 제한, 비우기, 파일 비교)
