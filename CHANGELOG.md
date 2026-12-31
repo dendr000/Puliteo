@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [1.43.0] - 2026-12-31 15:20
+
+### 추가 (Added)
+- Java 에서 `List.`, `Map.`, `Comparator.`, `Collectors.`, `IntStream.` 처럼 클래스 이름 뒤에 점을 찍어도 `of`, `comparing`, `groupingBy`, `range` 등이 나옴
+- Java 자동 완성에 `computeIfAbsent`, `reversed`, `thenComparing`, `TreeMap` 의 `firstKey`·`floorKey`, `TreeSet` 의 `floor`·`ceiling` 등 추가
+- Java 에서 `groupingBy(p -> p.`, `map(...)` 뒤의 `p -> p.`, 직접 만든 `Pair<String, Integer>` 같은 클래스의 `pair.first.` 뒤에도 알맞은 목록이 나옴
+
+### 변경 (Changed)
+- Java 이름 바꾸기가 덜 거절함: `Comparable` 등을 쓴 클래스에 직접 만든 메서드, 인수 개수가 서로 다른 같은 이름의 메서드(고른 것만 바뀜), 스트림 안에서 쓴 필드도 바꿀 수 있음
+
+### 수정 (Fixed)
+- 쓸 수 없는 메서드가 Java 자동 완성에 나오던 문제(`PriorityQueue` 의 `push`, `HashSet` 의 `first`, `Long.parseInt`, `String.length` 등)
+
 ## [1.42.0] - 2026-12-31 15:06
 
 ### 추가 (Added)

@@ -5,6 +5,7 @@
   const node = typeof module !== 'undefined' && module.exports
   const { tokenize } = node ? require('./code-tokens') : root.codeTokens
   const { KEYWORDS, PRIMS } = node ? require('./java-scope') : root.javaScope
+  const lambdas = node ? require('./java-lambda-types') : root.javaLambdaTypes
   const { returnType, fieldType } = node ? require('./java-chain-types') : root.javaChainTypes
 
   const words = (text) => new Set(text.split(' '))
@@ -17,13 +18,32 @@
   const MAP_VALUE = words('get getOrDefault remove put putIfAbsent')
   const SAME_ARGUMENT = words('Comparator BinaryOperator UnaryOperator Predicate Consumer Supplier')
 
-  // 물려받는 이름이 뻔해서, 안에서 부른 다른 이름은 바깥 것이라고 볼 수 있는 인터페이스
-  const PLAIN = words('Runnable Comparator Comparable Iterable Iterator Callable Cloneable Serializable')
+  // 물려받는 이름이 뻔한 인터페이스와 그 메서드. 이 밖의 이름은 물려받은 것이 아니라고 볼 수 있다.
+  const INTERFACES = {
+    Runnable: words('run'), Callable: words('call'), Comparable: words('compareTo'),
+    Comparator: words('compare reversed thenComparing thenComparingInt thenComparingLong thenComparingDouble'),
+    Iterable: words('iterator forEach spliterator'), Iterator: words('hasNext next remove forEachRemaining'),
+    Cloneable: new Set(), Serializable: words('writeObject readObject readObjectNoData writeReplace readResolve'),
+  }
+  const isPlain = (type) => Boolean(type && !type.cls && Object.hasOwn(INTERFACES, type.name))
 
   const external = (name, args, dims) => ({ name, args: args || [], dims: dims || 0, cls: null })
   const ofClass = (cls) => ({ name: cls.name, args: [], dims: 0, cls })
   const asClassName = (type) => type && { ...type, isStatic: true } // 값이 아니라 클래스 이름 자체(Math., Person.)
   const element = (type) => (!type || type.name === '?' ? null : type.dims > 0 ? { ...type, dims: type.dims - 1 } : !type.cls && type.args.length === 1 ? type.args[0] : null)
+
+  // 타입 매개변수(T)가 든 타입에 실제 타입을 넣는다. actual: T 의 선언 -> 타입. 모르는 자리는 null
+  function fill(type, actual) {
+    if (!type) return null
+    if (type.parameter) {
+      const real = actual.get(type.parameter)
+      return real ? { ...real, dims: real.dims + type.dims } : null
+    }
+    return { ...type, args: type.args.map((a) => fill(a, actual)) }
+  }
+  const NOTHING = new Map()
+  // Pair<String, Point> -> { A: String, B: Point }
+  const actualOf = (type) => (type && type.cls && type.cls.typeParameters ? new Map(type.cls.typeParameters.map((p, n) => [p, type.args[n]])) : NOTHING)
 
   // from~to 번 토큰을 읽기 좋은 글로: 'Map<String, Integer> m'
   function textOf(tokens, from, to) {
@@ -64,6 +84,7 @@
     const bound = new Array(T.length).fill(null)
     const unknown = []
     const receivers = new Map()
+    const bodies = new Map() // 람다가 시작하는 자리 -> 돌려주는 타입(식 하나로 된 람다만)
     const classes = []
     let duplicates = 0
 
@@ -189,9 +210,12 @@
       return type
     }
 
-    // 읽은 타입의 이름들을 선언에 연결하고, 타입 값으로 바꾼다.
-    function useType(read, scope) {
-      const args = read.args.map((a) => useType(a, scope))
+    // 읽은 타입의 이름들을 선언에 연결하고, 타입 값으로 바꾼다. 타입 매개변수(T)의 실제 타입은 모르므로 null.
+    const useType = (read, scope) => fill(linkType(read, scope), NOTHING)
+
+    // useType 과 같지만 타입 매개변수를 { parameter } 로 남긴다. 멤버의 타입에 나중에 실제 타입을 넣는 데 쓴다.
+    function linkType(read, scope) {
+      const args = read.args.map((a) => linkType(a, scope))
       for (const more of read.also || []) useType(more, scope)
       if (read.path.length === 0) return null
       if (PRIMS.has(T[read.path[0]].text)) return external(T[read.path[0]].text, [], read.dims)
@@ -201,7 +225,7 @@
         if (symbol) bind(at, symbol)
         else if (n === 0) unsure(at, false)
       })
-      if (symbol && !symbol.cls) return null // 타입 매개변수(T)의 실제 타입은 모른다
+      if (symbol && !symbol.cls) return { parameter: symbol, dims: read.dims }
       return symbol ? { name: symbol.name, args, dims: read.dims, cls: symbol.cls } : external(T[read.path[read.path.length - 1]].text, args, read.dims)
     }
 
@@ -227,8 +251,8 @@
     }
     const typeWord = (i) => is(i, 'class') || is(i, 'interface') || is(i, 'enum') || (is(i, '@') && is(i + 1, 'interface')) || (is(i, 'record') && isIdent(i + 1) && (is(i + 2, '(') || is(i + 2, '<')))
 
-    // <T extends A, U> 의 이름들을 선언한다. 반환: 다음 자리
-    function typeParameters(i, scope) {
+    // <T extends A, U> 의 이름들을 선언하고 list 에 순서대로 담는다. 반환: 다음 자리
+    function typeParameters(i, scope, list = []) {
       if (!is(i, '<')) return i
       const start = i
       let depth = 0
@@ -243,7 +267,8 @@
         if (is(i, '<')) depth++
         else if (is(i, '>')) depth--
         if (depth === 1 && (is(i, '<') || is(i, ',')) && isIdent(i + 1)) {
-          scope.types.set(T[i + 1].text, addSymbol('typeParam', i + 1, { cls: null }))
+          list.push(addSymbol('typeParam', i + 1, { cls: null }))
+          scope.types.set(T[i + 1].text, list[list.length - 1])
           if (is(i + 2, 'extends')) bounds.push(i + 3)
         }
       }
@@ -259,7 +284,7 @@
       const kind = is(i, '@') ? 'annotation' : T[i].text
       const nameAt = i + (kind === 'annotation' ? 2 : 1)
       if (!isIdent(nameAt)) return null
-      const cls = { name: T[nameAt].text, kind, set, outer, supers: [], fields: new Map(), methods: new Map(), types: new Map(), members: [], externalSuper: false, headAt: nameAt + 1 }
+      const cls = { name: T[nameAt].text, kind, set, outer, supers: [], fields: new Map(), methods: new Map(), types: new Map(), members: [], inherits: [], typeParameters: [], headAt: nameAt + 1 }
       let k = nameAt + 1
       while (k < T.length && !is(k, '{')) k = is(k, '(') ? pair[k] + 1 : k + 1
       if (k >= T.length) return null
@@ -273,7 +298,7 @@
 
     function addMethod(cls, i, props) {
       const list = cls.methods.get(T[i].text) || []
-      if (list.length > 0) duplicates++
+      if (list.some((m) => m.count === props.count)) duplicates++
       list.push(addSymbol('method', i, { owner: cls, ...props }))
       cls.methods.set(T[i].text, list)
     }
@@ -366,7 +391,7 @@
         if (is(nameAt + 1, '(')) {
           const body = skipTo(pair[nameAt + 1] + 1, end, ['{', ';'])
           const close = is(body, '{') ? pair[body] : body
-          addMethod(cls, nameAt, { set, read, generic: member.generics >= 0, count: parameterList(nameAt + 1).length })
+          addMethod(cls, nameAt, { set, read, generic: member.generics >= 0, count: parameterList(nameAt + 1).length, varargs: parameterList(nameAt + 1).some((p) => is(p.nameAt - 1, '.')) })
           cls.members.push({ ...member, kind: 'method', at: nameAt, read, paren: nameAt + 1, body, end: close })
           i = close + 1
         } else {
@@ -422,7 +447,7 @@
     // ---- 2단계: 상속 관계와 멤버의 타입 연결 ----
     function linkHeader(cls, outerScope) {
       const scope = newScope(outerScope)
-      const after = typeParameters(cls.headAt, scope)
+      const after = typeParameters(cls.headAt, scope, cls.typeParameters)
       cls.scope = newScope(scope, cls)
       let i = cls.paren === undefined ? after : pair[cls.paren] + 1
       while (i < cls.open) {
@@ -432,8 +457,8 @@
           const type = useType(read, scope)
           if (type && type.cls) cls.supers.push(type)
           else {
-            cls.externalSuper = true
-            if (!type || !PLAIN.has(type.name)) cls.opaque = true
+            cls.inherits.push(isPlain(type) ? type.name : '')
+            if (!isPlain(type)) cls.opaque = true
           }
           i = read.next
         } else if (is(i, 'permits') || is(i, '&')) {
@@ -455,19 +480,20 @@
     function linkMembers(cls) {
       for (const symbol of cls.fields.values()) {
         if (!symbol.read) continue
-        const type = useType(symbol.read, cls.scope)
-        symbol.type = type && symbol.extraDims ? { ...type, dims: type.dims + symbol.extraDims } : type
+        const type = linkType(symbol.read, cls.scope)
+        symbol.declared = type && symbol.extraDims ? { ...type, dims: type.dims + symbol.extraDims } : type
+        symbol.type = fill(symbol.declared, NOTHING)
       }
       for (const m of cls.members) {
         if (m.kind === 'type') linkMembers(m.cls)
         else if (m.paren >= 0 || m.kind === 'constructor') {
           m.scope = newScope(cls.scope)
           if (m.generics >= 0) typeParameters(m.generics, m.scope)
-          const type = m.read ? useType(m.read, m.scope) : null
+          const type = m.read ? linkType(m.read, m.scope) : null
           const symbol = m.kind === 'method' ? bound[m.at] : null
-          if (symbol) symbol.type = type
-          m.parameters = m.paren >= 0 ? parameterList(m.paren).map((p) => ({ nameAt: p.nameAt, type: useType(p.read, m.scope) })) : []
-          if (symbol) symbol.parameters = m.parameters.map((p) => p.type)
+          m.parameters = m.paren >= 0 ? parameterList(m.paren).map((p) => ({ nameAt: p.nameAt, declared: linkType(p.read, m.scope) })) : []
+          for (const p of m.parameters) p.type = fill(p.declared, NOTHING)
+          if (symbol) Object.assign(symbol, { declared: type, type: fill(type, NOTHING), parameters: m.parameters.map((p) => p.declared) })
           for (let i = (m.paren >= 0 ? pair[m.paren] : m.at) + 1; i < m.body; i++) {
             if (!is(i, 'throws') && !is(i, ',')) continue
             const read = readType(i + 1)
@@ -506,7 +532,7 @@
 
     // new X() { ... } 의 본문
     function anonymous(brace, superType, scope) {
-      const cls = { name: '', kind: 'class', set: new Set(), outer: currentClass(scope), supers: superType && superType.cls ? [superType] : [], externalSuper: !(superType && superType.cls), opaque: !superType || (!superType.cls && !PLAIN.has(superType.name)), fields: new Map(), methods: new Map(), types: new Map(), members: [], open: brace, close: pair[brace], headAt: brace, symbol: null }
+      const cls = { name: '', kind: 'class', set: new Set(), outer: currentClass(scope), supers: superType && superType.cls ? [superType] : [], inherits: superType && superType.cls ? [] : [isPlain(superType) ? superType.name : ''], opaque: !(superType && superType.cls) && !isPlain(superType), fields: new Map(), methods: new Map(), types: new Map(), members: [], open: brace, close: pair[brace], headAt: brace, symbol: null }
       classes.push(cls)
       collectMembers(cls)
       openClass(cls, scope)
@@ -754,7 +780,7 @@
       if (expected.lambda) return expected.lambda[Math.min(n, expected.lambda.length - 1)] || null
       if (expected.cls) {
         const methods = [...expected.cls.methods.values()].flat().filter((m) => !m.set.has('static') && !m.set.has('default'))
-        return methods.length === 1 && methods[0].parameters ? methods[0].parameters[n] || null : null
+        return methods.length === 1 && methods[0].parameters ? fill(methods[0].parameters[n], actualOf(expected)) : null
       }
       return expected.args[SAME_ARGUMENT.has(expected.name) ? 0 : n] || null
     }
@@ -779,17 +805,19 @@
         return pair[arrow + 1] + 1
       }
       const stop = skipTo(arrow + 1, end, [','])
-      expression(arrow + 1, stop, inner, null)
+      bodies.set(i, expression(arrow + 1, stop, inner, null))
       return stop
     }
     const isVar = (read) => read.path.length === 1 && T[read.path[0]].text === 'var'
 
+    // 반환: 인수마다의 타입
     function callArguments(paren, scope, expectedOf) {
-      for (let k = paren + 1, n = 0; k < pair[paren]; n++) {
-        const stop = argumentEnd(k, pair[paren])
-        expression(k, stop, scope, expectedOf ? expectedOf(n) : null, true)
-        k = stop + 1
-      }
+      return argumentStarts(paren).map((k, n) => expression(k, argumentEnd(k, pair[paren]), scope, expectedOf ? expectedOf(n) : null, true))
+    }
+    function argumentStarts(paren) {
+      const starts = []
+      for (let k = paren + 1; k < pair[paren]; k = argumentEnd(k, pair[paren]) + 1) starts.push(k)
+      return starts
     }
     // a < b, c > d 처럼 헷갈리는 모양은 제네릭으로 읽히지 않을 때만 쉼표에서 끊는다.
     const argumentEnd = (k, end) => skipTo(k, end, [','])
@@ -834,17 +862,19 @@
       return chain(i + 1, asClassName(external(t.text)), scope, expected)
     }
 
-    // 메서드 부르기. 같은 이름이 여럿이면 인수 개수로 고르고, 그래도 여럿이면 첫 번째로 둔다(이름 바꾸기는 어차피 거절한다).
-    function call(i, methods, scope) {
+    // 메서드 부르기. 같은 이름이 여럿이면 인수 개수로 고른다. 맞는 것이 없으면 첫 번째로 두고, 어느 것인지 모른다고 적어 둔다.
+    //   type: 점 앞의 타입(Box<String> 의 메서드면 T 자리에 String 을 넣는다)
+    function call(i, methods, scope, type) {
+      const actual = actualOf(type)
       let method = null
       if (methods) {
-        let count = 0
-        for (let k = i + 2; k < pair[i + 1]; count++) k = argumentEnd(k, pair[i + 1]) + 1
-        method = methods.find((m) => m.count === count) || methods[0]
+        const count = argumentStarts(i + 1).length
+        method = methods.find((m) => m.count === count)
+        if (!method) (method = methods[0]).unclear = i
         bind(i, method)
       } else unsure(i, false)
-      callArguments(i + 1, scope, (n) => (method && method.parameters ? method.parameters[n] : null))
-      return method && !method.generic ? method.type : null
+      callArguments(i + 1, scope, (n) => (method && method.parameters ? fill(method.parameters[n], actual) : null))
+      return method && !method.generic ? fill(method.declared, actual) : null
     }
 
     function creation(i, scope, expected) {
@@ -853,10 +883,12 @@
       let type = useType(read, scope)
       let next = read.next
       if (is(next, '(')) {
-        if (type && !type.cls && type.args.length === 0 && is(next - 1, '>') && expected) type = { ...type, args: expected.args || [] } // new ArrayList<>()
+        // new ArrayList<>(): 들어갈 자리의 꺾쇠와 같다. 내가 만든 클래스는 같은 클래스일 때만 믿는다.
+        const isWhole = !is(pair[next] + 1, '.')
+        if (type && type.args.length === 0 && is(next - 1, '>') && expected && (type.cls ? isWhole && expected.cls === type.cls : true)) type = { ...type, args: expected.args || [] }
         const item = type && !type.cls ? type.args[0] : null
         const constructor = type && type.cls && type.cls.members.filter((m) => m.kind === 'constructor')
-        callArguments(next, scope, (n) => (constructor && constructor.length === 1 && constructor[0].parameters ? (constructor[0].parameters[n] || {}).type : item ? { ...external('Comparator', [item]), lambda: [item, item] } : null))
+        callArguments(next, scope, (n) => (constructor && constructor.length === 1 && constructor[0].parameters ? fill((constructor[0].parameters[n] || {}).declared, actualOf(type)) : lambdas.place([item])))
         next = pair[next] + 1
         if (is(next, '{')) {
           anonymous(next, type, scope)
@@ -920,11 +952,13 @@
         return null
       }
       if (type.dims > 0) return !isMethod && name === 'length' ? external('int') : null
+      if (!type.cls && type.isStatic && type.name === 'Map' && name === 'Entry') return asClassName(external('Entry'))
       if (!type.cls) return isMethod ? null : fieldType(type, name)
+      if (isMethod && (methodsOf(type.cls, name) || []).length > 1) methodsOf(type.cls, name)[0].unclear = i // A::f 는 어느 f 인지 모른다
       const found = isMethod ? (methodsOf(type.cls, name) || [])[0] || fieldOf(type.cls, name) : fieldOf(type.cls, name) || typeOf(type.cls, name)
       if (!found) return null
       bind(i, found)
-      return found.kind === 'type' ? asClassName(ofClass(found.cls)) : found.type
+      return found.kind === 'type' ? asClassName(ofClass(found.cls)) : fill(found.declared || found.type, actualOf(type))
     }
 
     function memberCall(i, type, scope, expected) {
@@ -932,53 +966,65 @@
       receivers.set(i, type)
       if (type && type.cls && type.dims === 0) {
         const methods = methodsOf(type.cls, name)
-        if (methods) return call(i, methods, scope)
+        if (methods) return call(i, methods, scope, type)
         const component = fieldOf(type.cls, name)
         if (component && component.kind === 'component') bind(i, component) // record 의 x()
         callArguments(i + 1, scope)
-        if (component && component.kind === 'component') return component.type
+        if (component && component.kind === 'component') return fill(component.declared, actualOf(type))
         if (type.cls.kind === 'enum' && name === 'values') return { ...ofClass(type.cls), dims: 1 }
         if (type.cls.kind === 'enum' && name === 'valueOf') return ofClass(type.cls)
         return returnType(external(type.cls.kind === 'enum' && name === 'name' ? 'String' : '', []), name === 'name' ? 'toString' : name) || null
       }
       if (!type) unsure(i, true)
       const known = type && type.dims === 0 ? type : null
-      let hint = null
-      let result = null
-      if (known && known.name === 'Comparator' && known.args.length === 0) {
-        // Comparator.comparingInt(x -> x.a): x 의 타입은 이 비교기가 들어갈 자리에서 안다.
-        const item = expected && (expected.lambda ? expected.lambda[0] : expected.name === 'Comparator' ? expected.args[0] : null)
-        if (item) {
-          hint = [item]
-          result = external('Comparator', [item])
-        }
-      } else if (known && (known.name === 'Collections' || known.name === 'Arrays') && known.args.length === 0) {
+      if (known && (known.name === 'Collections' || known.name === 'Arrays') && known.args.length === 0) {
         // Collections.sort(list, (a, b) -> ...): 첫 인수의 원소 타입
         const first = argumentEnd(i + 2, pair[i + 1])
         const list = expression(i + 2, first, scope, null, true)
         const item = element(list)
         for (let k = first + 1; k < pair[i + 1]; ) {
           const stop = argumentEnd(k, pair[i + 1])
-          expression(k, stop, scope, item ? { ...external('Comparator', [item]), lambda: [item, item] } : null, true)
+          expression(k, stop, scope, lambdas.place([item]), true)
           k = stop + 1
         }
         return utilityType(name, list, item)
-      } else if (known && known.args.length === 1) {
-        const item = known.args[0]
-        hint = item && name !== 'toArray' ? [item] : null // toArray(n -> ...) 의 n 은 원소가 아니라 개수
-        if (known.name === 'Comparator') result = known
-        else if (/^mapTo(Int|Long|Double)$/.test(name)) result = external('?') // 숫자 스트림: 뒤의 sum() 등은 자바의 것
-        else if (item && SAME.has(name) && !(name === 'peek' && known.name !== 'Stream')) result = external(/tream$/.test(name) ? 'Stream' : known.name, [item])
-        else if (item && ELEMENT.has(name)) result = known.name === 'Stream' && OPTIONAL.has(name) ? external('Optional', [item]) : item
-      } else if (known && known.args.length === 2) {
-        if (name === 'forEach') hint = known.args
-        else if (known.name === 'Entry') result = name === 'getKey' ? known.args[0] : name === 'getValue' ? known.args[1] : null
-        else if (MAP_VALUE.has(name)) result = known.args[1]
+      }
+      const starts = argumentStarts(i + 1)
+      const bodyOf = (n) => (n < starts.length ? lambdas.boxed(bodies.get(starts[n])) : null)
+      let result = null
+      let hint = () => null
+      if (known && known.isStatic && (known.name === 'Comparator' || known.name === 'Entry')) {
+        // Comparator.comparingInt(x -> x.a): x 의 타입은 이 비교기가 들어갈 자리에서 안다.
+        const item = (expected && (expected.lambda ? expected.lambda[0] : expected.name === 'Comparator' ? expected.args[0] : null)) || null
+        hint = (n) => lambdas.comparing(known.name, name, item, n, bodyOf)
+        result = external('Comparator', [item])
+      } else if (known && known.isStatic && known.name === 'Collectors') {
+        const item = (expected && expected.element) || null
+        hint = (n) => lambdas.collecting(name, item, n, bodyOf)
+      } else if (known) {
+        hint = (n) => lambdas.argument(known, name, starts.length, n, bodyOf)
+        if (known.args.length === 1) {
+          const item = known.args[0]
+          if (known.name === 'Comparator') result = known
+          else if (item && SAME.has(name) && !(name === 'peek' && known.name !== 'Stream')) result = external(/tream$/.test(name) ? 'Stream' : known.name, [item])
+          else if (item && ELEMENT.has(name)) result = known.name === 'Stream' && OPTIONAL.has(name) ? external('Optional', [item]) : item
+        } else if (known.args.length === 2 && known.name !== 'Entry' && MAP_VALUE.has(name)) result = known.args[1]
       }
       const listed = known && name === 'collect' ? collected(i + 2, known.args[0]) : known && returnType(known, name)
       if (listed !== undefined) result = listed
-      callArguments(i + 1, scope, () => (hint ? { ...external('Comparator', [hint[0]]), lambda: hint } : null))
+      const types = callArguments(i + 1, scope, hint)
+      if (is(i - 1, '>')) return listed === undefined || /^(of|map|flatMap|mapToObj)$/.test(name) ? null : result // Stream.<Base>of(...): 적어 준 타입은 읽지 않는다
+      const made = known && !known.isStatic ? lambdas.result(known, name, bodyOf) : undefined
+      if (made) return made
+      if (known && known.isStatic && name === 'of' && /^(List|Set|Stream)$/.test(known.name)) return external(known.name, [sameType(types)])
       return result
+    }
+
+    // List.of(a, b) 의 원소 타입. 모두 같은 타입일 때만 안다(배열 하나를 넣으면 뜻이 달라지므로 모르는 것으로 둔다).
+    function sameType(types) {
+      const list = types.map(lambdas.boxed)
+      const first = list[0]
+      return first && first.dims === 0 && first.args.length === 0 && list.every((t) => t && t.dims === 0 && t.name === first.name && t.cls === first.cls && t.args.length === 0) ? first : null
     }
 
     // Arrays.이름(...)·Collections.이름(...) 의 결과. list: 첫 인수의 타입, item: 그 원소의 타입
@@ -1025,7 +1071,7 @@
     return { tokens: T, pair, symbols, bound, receivers, unknown, duplicates, classes }
   }
 
-  const api = { analyze, textOf }
+  const api = { analyze, textOf, INTERFACES }
   if (node) module.exports = api
   else root.javaSymbols = api
 })(typeof window !== 'undefined' ? window : globalThis)

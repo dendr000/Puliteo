@@ -46,7 +46,9 @@
 
 - 꺾쇠 안의 종류는 `List<String>`, `Map<String, Integer>` 처럼 선언에 적힌 것만 압니다. `List list` 처럼 안 적었으면 꺼낸 값의 종류를 모릅니다.
 - 스트림은 자주 쓰는 것만 나옵니다: `filter` `map` `mapToInt` `sorted` `distinct` `limit` `sum` `count` `max` `min` `average` `boxed` `toList` `collect` `forEach` 등.
-- `map(...)` 으로 바꾼 뒤의 값처럼 확실하지 않으면 목록을 띄우지 않습니다. 틀린 제안보다 없는 편이 낫기 때문입니다.
+- `map(p -> p.next())` 처럼 식 하나로 쓴 람다(`p -> ...` 꼴의 짧은 함수)는 결과의 종류를 따라갑니다. `Collectors.groupingBy(p -> p.` 안에서도 나옵니다. 중괄호로 쓴 람다, `조건 ? a : b`, `Point::next` 뒤는 확실하지 않아 목록을 띄우지 않습니다. 틀린 제안보다 없는 편이 낫기 때문입니다.
+- 직접 만든 제네릭 클래스(꺾쇠로 종류를 받는 클래스)도 됩니다. `Pair<String, Integer> p` 라면 `p.first.` 에서 String 목록이 나옵니다.
+- `List.`, `Comparator.`, `Collectors.` 처럼 클래스 이름 뒤에서는 클래스 이름으로 부르는 것(`of`, `comparing`, `toList` 등)만 나옵니다.
 - 같은 이름의 변수가 메서드마다 있으면 지금 쓰는 메서드의 것을 봅니다.
 
 ### 인수 안내와 메서드 설명 (Java)
@@ -161,7 +163,8 @@
 이름 바꾸기는 글자가 같은 것이 아니라 **같은 것을 가리키는 이름만** 바꿉니다. 다른 메서드에 있는 같은 이름의 변수, 문자열, 주석은 그대로입니다. 아래 경우에는 바꾸지 않고 이유를 커서 옆에 알립니다.
 
 - `main`, `solution`, `Main`, `Solution`: 실행과 채점이 이 이름을 찾습니다.
-- `toString`, `run` 처럼 물려받은(상속받은) 메서드, 이름이 같은 메서드가 여러 개일 때.
+- `toString`, `compareTo`, `run` 처럼 물려받은(상속받은) 메서드. `Comparable`, `Runnable` 같은 흔한 인터페이스를 쓴 클래스라도 직접 만든 메서드는 바꿀 수 있습니다. 그 밖의 표준 클래스를 상속했으면(`extends Thread` 등) 물려받은 것인지 알 수 없어 거절합니다.
+- 이름이 같은 메서드가 여러 개이고 인수 개수로 구분할 수 없을 때. `area(int)` 와 `area(int, int)` 처럼 개수가 모두 다르면 커서가 놓인 것 하나만 바꿉니다.
 - `instanceof` 로 만든 변수와 `record` 의 항목.
 - 같은 이름이 무엇을 가리키는지 알아내지 못한 줄이 있을 때(몇 번째 줄인지 알립니다).
 - 새 이름이 자바 예약어거나 이미 쓰는 이름이라 뜻이 달라질 때.
@@ -203,7 +206,7 @@
 - `src/ui/java-classes.js` 내 클래스 필드·메서드 읽기, `src/ui/member-data.js` 점 자동 완성 목록과 종류 짐작, `src/ui/member-completion.js` Monaco 에 등록
 - `src/ui/compile-errors.js` 오류 글자에서 줄·칸·설명 읽기, `src/ui/compile-marks.js` 밑줄로 표시
 - `src/ui/reindent.js` 들여쓰기 계산, `src/ui/code-tokens.js` 코드를 조각으로 나누기
-- `src/ui/java-chain-types.js` 표준 메서드가 돌려주는 타입 표, `src/ui/java-cursor.js` 커서 자리의 목록·인수·설명 찾기, `src/ui/java-signature-help.js` Monaco 에 등록
+- `src/ui/java-chain-types.js` 표준 메서드가 돌려주는 타입 표, `src/ui/java-lambda-types.js` 표준 메서드에 넣는 람다의 매개변수 타입, `src/ui/java-cursor.js` 커서 자리의 목록·인수·설명 찾기, `src/ui/java-signature-help.js` Monaco 에 등록
 - `src/ui/java-symbols.js` 선언과 쓰인 자리 연결, `src/ui/java-rename.js` 이름 바꾸기·정의·목록 계산, `src/ui/java-navigation.js` Monaco 에 등록
 - `src/ui/model-cache.js` 최근 파일의 되돌리기 기록과 커서 자리
 - `src/ui/java-imports.js` import 자리 계산, `src/ui/java-quick-fix.js` 빠른 수정

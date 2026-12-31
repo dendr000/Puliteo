@@ -14,8 +14,9 @@
     m('startsWith', '시작이 같은가', '${1:s}'), m('endsWith', '끝이 같은가', '${1:s}'), m('isEmpty', '비었는가'), m('isBlank', '공백뿐인가'),
     m('toUpperCase', '대문자로'), m('toLowerCase', '소문자로'), m('trim', '앞뒤 공백 제거'), m('split', '나누기', '${1:" "}'),
     m('replace', '바꾸기', '${1:old}, ${2:new}'), m('toCharArray', '글자 배열로'), m('repeat', '반복', '${1:n}'), m('concat', '이어 붙이기', '${1:s}'),
-    m('chars', '글자 스트림'), m('format', '서식 문자열(static)', '${1:"%d"}, ${2}'), m('valueOf', '문자열로 바꾸기(static)', '${1:x}'),
+    m('chars', '글자 스트림'),
   ]
+  const STRING_STATIC = [m('valueOf', '문자열로 바꾸기', '${1:x}'), m('format', '서식 문자열', '${1:"%d"}, ${2}'), m('join', '사이에 넣어 잇기', '${1:","}, ${2:list}')]
   const SCANNER = [
     m('nextInt', '정수 읽기'), m('nextLong', 'long 읽기'), m('nextDouble', '실수 읽기'), m('nextBoolean', '참/거짓 읽기'),
     m('next', '단어 하나 읽기'), m('nextLine', '한 줄 읽기'), m('hasNext', '읽을 단어가 있는가'), m('hasNextInt', '읽을 정수가 있는가'),
@@ -37,20 +38,28 @@
     m('containsKey', '키가 있는가', '${1:key}'), m('containsValue', '값이 있는가', '${1:value}'), m('remove', '지우기', '${1:key}'),
     m('size', '개수'), m('isEmpty', '비었는가'), m('keySet', '키 모음'), m('values', '값 모음'), m('entrySet', '키-값 모음'),
     m('putIfAbsent', '없을 때만 넣기', '${1:key}, ${2:value}'), m('merge', '합치기', '${1:key}, ${2:value}, ${3:Integer::sum}'), m('clear', '모두 지우기'),
-    m('forEach', '반복', '${1:(k, v) -> }'),
+    m('forEach', '반복', '${1:(k, v) -> }'), m('computeIfAbsent', '없으면 만들어 넣고 얻기', '${1:key}, ${2:k -> }'), m('computeIfPresent', '있으면 값 바꾸기', '${1:key}, ${2:(k, v) -> }'),
+  ]
+  const TREE_MAP = [
+    ...MAP, m('firstKey', '가장 작은 키'), m('lastKey', '가장 큰 키'), m('floorKey', 'key 이하 중 가장 큰 키', '${1:key}'), m('ceilingKey', 'key 이상 중 가장 작은 키', '${1:key}'),
+    m('lowerKey', 'key 보다 작은 키 중 가장 큰 것', '${1:key}'), m('higherKey', 'key 보다 큰 키 중 가장 작은 것', '${1:key}'), m('firstEntry', '가장 작은 키의 키-값'), m('lastEntry', '가장 큰 키의 키-값'),
+    m('pollFirstEntry', '가장 작은 키-값 꺼내기'), m('pollLastEntry', '가장 큰 키-값 꺼내기'), m('headMap', 'key 보다 작은 부분', '${1:key}'), m('tailMap', 'key 이상인 부분', '${1:key}'), m('descendingMap', '거꾸로 된 맵'),
   ]
   const SET = [
     m('add', '추가', '${1:x}'), m('contains', '포함하는가', '${1:x}'), m('remove', '지우기', '${1:x}'), m('size', '개수'), m('isEmpty', '비었는가'),
     m('clear', '모두 지우기'), m('addAll', '모두 추가', '${1:other}'), m('retainAll', '교집합만 남기기', '${1:other}'), m('iterator', '반복자'),
-    m('first', '가장 작은 값(TreeSet)'), m('last', '가장 큰 값(TreeSet)'),
     m('forEach', '반복', '${1:x -> }'), m('stream', '스트림'),
+  ]
+  const TREE_SET = [
+    ...SET, m('first', '가장 작은 값'), m('last', '가장 큰 값'), m('floor', 'x 이하 중 가장 큰 값', '${1:x}'), m('ceiling', 'x 이상 중 가장 작은 값', '${1:x}'), m('lower', 'x 보다 작은 값 중 가장 큰 것', '${1:x}'),
+    m('higher', 'x 보다 큰 값 중 가장 작은 것', '${1:x}'), m('pollFirst', '가장 작은 값 꺼내기'), m('pollLast', '가장 큰 값 꺼내기'), m('headSet', 'x 보다 작은 부분', '${1:x}'), m('tailSet', 'x 이상인 부분', '${1:x}'), m('descendingSet', '거꾸로 된 집합'),
   ]
   // map.values() 의 결과. 위치로 꺼내거나 정렬할 수 없다.
   const COLLECTION = LIST.filter((x) => ['add', 'remove', 'size', 'isEmpty', 'contains', 'clear', 'addAll', 'forEach', 'stream', 'toArray', 'iterator'].includes(x.name))
-  const STREAM_COMMON = [m('filter', '조건에 맞는 것만', '${1:x -> }'), m('sorted', '정렬'), m('distinct', '중복 빼기'), m('limit', '앞에서 n개만', '${1:n}'), m('count', '개수'), m('max', '가장 큰 값', ''), m('min', '가장 작은 값', ''), m('anyMatch', '하나라도 맞는가', '${1:x -> }'), m('allMatch', '모두 맞는가', '${1:x -> }'), m('toArray', '배열로'), m('forEach', '하나씩 하기', '${1:x -> }')]
+  const STREAM_COMMON = [m('filter', '조건에 맞는 것만', '${1:x -> }'), m('sorted', '정렬'), m('distinct', '중복 빼기'), m('limit', '앞에서 n개만', '${1:n}'), m('count', '개수'), m('max', '가장 큰 값', ''), m('min', '가장 작은 값', ''), m('anyMatch', '하나라도 맞는가', '${1:x -> }'), m('allMatch', '모두 맞는가', '${1:x -> }'), m('toArray', '배열로'), m('forEach', '하나씩 하기', '${1:x -> }'), m('skip', '앞에서 n개 빼기', '${1:n}'), m('reduce', '하나로 합치기', '${1:0}, ${2:(a, b) -> }')]
   const STREAM = [
     ...STREAM_COMMON.filter((x) => x.name !== 'max' && x.name !== 'min'), m('max', '가장 큰 값', '${1:비교 방법}'), m('min', '가장 작은 값', '${1:비교 방법}'),
-    m('map', '하나씩 바꾸기', '${1:x -> }'), m('mapToInt', 'int 로 바꾸기', '${1:x -> }'), m('toList', '리스트로'), m('collect', '모으기', '${1:Collectors.toList()}'),
+    m('map', '하나씩 바꾸기', '${1:x -> }'), m('mapToInt', 'int 로 바꾸기', '${1:x -> }'), m('toList', '리스트로'), m('collect', '모으기', '${1:Collectors.toList()}'), m('flatMap', '스트림으로 바꿔 펼치기', '${1:x -> }'),
   ]
   const NUMBER_STREAM = [...STREAM_COMMON, m('map', '하나씩 바꾸기', '${1:x -> }'), m('mapToObj', '객체로 바꾸기', '${1:x -> }'), m('sum', '합'), m('average', '평균'), m('boxed', 'Integer 같은 객체로')]
   const ENTRY = [m('getKey', '키'), m('getValue', '값'), m('setValue', '값 바꾸기', '${1:value}')]
@@ -60,6 +69,9 @@
     m('pop', '스택에서 꺼내기'), m('addFirst', '앞에 넣기', '${1:x}'), m('addLast', '뒤에 넣기', '${1:x}'), m('pollFirst', '앞에서 꺼내기'),
     m('pollLast', '뒤에서 꺼내기'), m('peekFirst', '맨 앞 보기'), m('peekLast', '맨 뒤 보기'), m('size', '개수'), m('isEmpty', '비었는가'), m('clear', '모두 지우기'),
   ]
+  const QUEUE = [...DEQUE.filter((x) => ['add', 'offer', 'poll', 'peek', 'size', 'isEmpty', 'clear'].includes(x.name)), ...LIST.filter((x) => ['remove', 'contains', 'addAll', 'forEach', 'stream', 'iterator'].includes(x.name))]
+  const BY_KEY = '${1:x -> }'
+  const COMPARATOR = [m('reversed', '순서 뒤집기'), m('thenComparing', '같으면 다음 기준', BY_KEY), m('thenComparingInt', '같으면 다음 기준(int)', BY_KEY), m('compare', '비교', '${1:a}, ${2:b}')]
   const ARRAY = [m('length', '배열 길이', null), m('clone', '복사')]
   const MATH = [
     m('max', '큰 값', '${1:a}, ${2:b}'), m('min', '작은 값', '${1:a}, ${2:b}'), m('abs', '절댓값', '${1:x}'), m('pow', '거듭제곱', '${1:a}, ${2:b}'),
@@ -71,6 +83,23 @@
     m('max', '큰 값', '${1:a}, ${2:b}'), m('min', '작은 값', '${1:a}, ${2:b}'), m('compare', '비교', '${1:a}, ${2:b}'), m('bitCount', '1 비트 수', '${1:n}'),
     m('MAX_VALUE', '최댓값', null), m('MIN_VALUE', '최솟값', null),
   ]
+  const pick = (list, names) => names.split(' ').map((n) => list.find((x) => x.name === n))
+  const LONG = [m('parseLong', '문자열을 long 으로', '${1:s}'), ...INTEGER.filter((x) => x.name !== 'parseInt')]
+  const DOUBLE = [m('parseDouble', '문자열을 실수로', '${1:s}'), ...pick(INTEGER, 'valueOf toString max min compare MAX_VALUE MIN_VALUE')]
+  const OF = [m('of', '값을 바로 넣어 만들기(수정 불가)', '${1:x}'), m('copyOf', '복사(수정 불가)', '${1:other}')]
+  const MAP_STATIC = [m('of', '키-값을 바로 넣어 만들기(수정 불가)', '${1:key}, ${2:value}'), m('entry', '키-값 하나 만들기', '${1:key}, ${2:value}'), m('copyOf', '복사(수정 불가)', '${1:other}'), m('Entry', '키-값 한 쌍의 종류', null)]
+  const ENTRY_STATIC = [m('comparingByKey', '키로 비교'), m('comparingByValue', '값으로 비교')]
+  const COMPARATOR_STATIC = [
+    m('comparing', '기준으로 비교', BY_KEY), m('comparingInt', 'int 기준으로 비교', BY_KEY), m('comparingLong', 'long 기준으로 비교', BY_KEY), m('comparingDouble', '실수 기준으로 비교', BY_KEY),
+    m('naturalOrder', '작은 것부터'), m('reverseOrder', '큰 것부터'),
+  ]
+  const COLLECTORS = [
+    m('toList', '리스트로'), m('toSet', '집합으로'), m('joining', '문자열로 잇기', '${1:","}'), m('groupingBy', '기준별로 묶기', BY_KEY), m('partitioningBy', '참/거짓으로 나누기', BY_KEY),
+    m('toMap', '맵으로', '${1:x -> }, ${2:x -> }'), m('counting', '개수'), m('summingInt', 'int 합', BY_KEY), m('averagingInt', '평균', BY_KEY), m('mapping', '바꿔서 모으기', '${1:x -> }, ${2:Collectors.toList()}'),
+    m('maxBy', '가장 큰 값', '${1:cmp}'), m('minBy', '가장 작은 값', '${1:cmp}'),
+  ]
+  const STREAM_STATIC = [m('of', '값으로 스트림 만들기', '${1:x}'), m('iterate', '이어서 만들기', '${1:seed}, ${2:x -> }'), m('generate', '계속 만들기', '${1:() -> }'), m('concat', '두 스트림 잇기', '${1:a}, ${2:b}')]
+  const RANGE_STATIC = [m('range', 'from 부터 to 앞까지', '${1:from}, ${2:to}'), m('rangeClosed', 'from 부터 to 까지', '${1:from}, ${2:to}'), ...pick(STREAM_STATIC, 'of iterate')]
   const ARRAYS = [
     m('sort', '정렬', '${1:arr}'), m('toString', '문자열로', '${1:arr}'), m('deepToString', '다차원 문자열로', '${1:arr}'), m('fill', '채우기', '${1:arr}, ${2:value}'),
     m('copyOf', '복사', '${1:arr}, ${2:n}'), m('copyOfRange', '구간 복사', '${1:arr}, ${2:from}, ${3:to}'), m('asList', '리스트로', '${1:arr}'),
@@ -99,16 +128,19 @@
   const BY_TYPE = {
     String: STRING, Scanner: SCANNER, StringBuilder: BUILDER, StringBuffer: BUILDER,
     List: LIST, ArrayList: LIST, LinkedList: unique([...LIST, ...DEQUE]), Collection: COLLECTION, Vector: LIST,
-    Map: MAP, HashMap: MAP, TreeMap: MAP, LinkedHashMap: MAP,
-    Set: SET, HashSet: SET, TreeSet: SET, LinkedHashSet: SET,
-    Deque: DEQUE, ArrayDeque: DEQUE, Queue: DEQUE, Stack: unique([...LIST, ...['push', 'pop', 'peek'].map((n) => DEQUE.find((x) => x.name === n))]), PriorityQueue: DEQUE,
+    Map: MAP, HashMap: MAP, TreeMap: TREE_MAP, LinkedHashMap: MAP,
+    Set: SET, HashSet: SET, TreeSet: TREE_SET, LinkedHashSet: SET,
+    Deque: DEQUE, ArrayDeque: DEQUE, Queue: QUEUE, Stack: unique([...LIST, ...['push', 'pop', 'peek'].map((n) => DEQUE.find((x) => x.name === n))]), PriorityQueue: QUEUE, Comparator: COMPARATOR,
+    Consumer: [m('accept', '실행', '${1:x}')], Supplier: [m('get', '값 얻기')], Predicate: [m('test', '맞는지 확인', '${1:x}')], Function: [m('apply', '실행', '${1:x}')], UnaryOperator: [m('apply', '실행', '${1:x}')],
+    BiFunction: [m('apply', '실행', '${1:a}, ${2:b}')], BinaryOperator: [m('apply', '실행', '${1:a}, ${2:b}')],
     PrintStream: PRINT,
     Random: RANDOM, BufferedReader: READER, StringTokenizer: TOKENIZER, Integer: INTEGER_OBJ, Long: INTEGER_OBJ, Double: INTEGER_OBJ, Iterator: ITERATOR,
     Stream: STREAM, IntStream: NUMBER_STREAM, LongStream: NUMBER_STREAM, DoubleStream: NUMBER_STREAM, Entry: ENTRY,
     Optional: optional('get'), OptionalInt: optional('getAsInt'), OptionalLong: optional('getAsLong'), OptionalDouble: optional('getAsDouble'),
   }
   // 변수가 아니라 클래스 이름 자체에 붙는 것(static)
-  const STATIC = { Math: MATH, Integer: INTEGER, Long: INTEGER, Double: INTEGER, Arrays: ARRAYS, Collections: COLLECTIONS, System: SYSTEM, String: STRING, Character: CHARACTER, Objects: OBJECTS, 'System.out': PRINT, 'System.err': PRINT }
+  const STATIC = { Math: MATH, Integer: INTEGER, Long: LONG, Double: DOUBLE, Arrays: ARRAYS, Collections: COLLECTIONS, System: SYSTEM, String: STRING_STATIC, Character: CHARACTER, List: OF, Set: OF, Map: MAP_STATIC, 'Map.Entry': ENTRY_STATIC, Entry: ENTRY_STATIC, Comparator: COMPARATOR_STATIC, Collectors: COLLECTORS,
+    Stream: STREAM_STATIC, IntStream: RANGE_STATIC, LongStream: RANGE_STATIC, Objects: OBJECTS, 'System.out': PRINT, 'System.err': PRINT }
 
   const PY_STR = ['upper', 'lower', 'strip', 'split', 'join', 'replace', 'find', 'startswith', 'endswith', 'isdigit', 'isalpha', 'format', 'count', 'index', 'lstrip', 'rstrip', 'title', 'zfill']
   const PY_LIST = ['append', 'extend', 'insert', 'remove', 'pop', 'sort', 'reverse', 'index', 'count', 'copy', 'clear']

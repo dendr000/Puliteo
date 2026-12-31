@@ -147,3 +147,9 @@
 - 증상: `sum.sout` 에서 단축 입력을 고르면 `sum.System.out.println();` 이 됨. 모든 언어의 단축 입력이 같음
 - 원인: 단축 입력 목록이 커서 앞 글자를 보지 않고 늘 떴음
 - 해결: 점, `->`(C·C++), `::`(Java) 뒤에서는 목록을 내지 않음 (`src/ui/snippets.js`, 시험 `test/snippets.test.js`)
+
+## 자동 완성에 쓸 수 없는 메서드가 나옴 (2026-12-31, 해결)
+
+- 증상: `PriorityQueue` 변수 뒤에 `push`, `Long.` 뒤에 `parseInt` 가 나오고, 고르면 컴파일 오류
+- 원인: 비슷한 클래스끼리 제안 목록 하나를 같이 썼고, 실제로 있는 메서드인지 확인하는 시험이 없었음
+- 해결: 클래스별로 목록을 나누고, 모든 항목을 설치된 JDK 와 대조하는 시험을 추가 (`src/ui/member-data.js`, `test/java-cursor.test.js`)

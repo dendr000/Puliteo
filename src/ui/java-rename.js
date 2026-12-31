@@ -3,7 +3,7 @@
 // 확실하지 않으면 바꾸지 않고 이유를 돌려준다.
 (function (root) {
   const node = typeof module !== 'undefined' && module.exports
-  const { analyze, textOf } = node ? require('./java-symbols') : root.javaSymbols
+  const { analyze, textOf, INTERFACES } = node ? require('./java-symbols') : root.javaSymbols
   const { KEYWORDS } = node ? require('./java-scope') : root.javaScope
   const { KNOWN } = node ? require('./java-diagnostics') : root.javaDiagnostics
 
@@ -16,7 +16,7 @@
 
   const refuse = (reason) => ({ ok: false, reason })
   const rangeOf = (t) => ({ line: t.line, column: t.column, length: t.text.length })
-  const lineOf = (a, i) => a.tokens[i].line + 1
+  const doubtful = (a, i) => `${a.tokens[i].line + 1}번째 줄의 '${a.tokens[i].text}' 이(가) 같은 것인지 확실하지 않아 바꾸지 않았습니다`
 
   // 줄·칸(0부터)에 있는 낱말의 번호. 없으면 -1.
   function tokenAt(a, line, column) {
@@ -37,6 +37,9 @@
     return found
   }
 
+  // 이 이름의 메서드를 이 파일에 없는 곳에서 물려받을 수 있는가
+  const isInherited = (relatives, name) => [...relatives].some((c) => c.inherits.some((from) => !from || INTERFACES[from].has(name)))
+
   // 바꿀 수 없는 이유. 바꿀 수 있으면 ''.
   function blocked(a, s) {
     if (FIXED.has(s.name)) return `'${s.name}' 은(는) 실행과 채점에 쓰는 이름이라 바꿀 수 없습니다`
@@ -45,13 +48,17 @@
       if (OBJECT.has(s.name) || s.set.has('@Override')) return `'${s.name}' 은(는) 물려받은 메서드라 바꿀 수 없습니다`
       const relatives = family(a, s.owner)
       const same = [...relatives].flatMap((c) => c.methods.get(s.name) || [])
-      if (same.length > 1) return `이름이 '${s.name}' 인 메서드가 여러 개라 바꿀 수 없습니다`
-      if (!s.set.has('static') && !s.set.has('private') && [...relatives].some((c) => c.externalSuper)) return `'${s.name}' 이(가) 물려받은 메서드일 수 있어 바꿀 수 없습니다`
+      // 같은 클래스 안에서 인수 개수가 모두 다르면 어느 것을 부르는지 개수로 안다.
+      const isCountable = same.every((m) => m.owner === s.owner && !m.varargs) && new Set(same.map((m) => m.count)).size === same.length
+      if (same.length > 1 && !isCountable) return `이름이 '${s.name}' 인 메서드가 여러 개라 바꿀 수 없습니다`
+      if (!s.set.has('static') && !s.set.has('private') && isInherited(relatives, s.name)) return `'${s.name}' 이(가) 물려받은 메서드일 수 있어 바꿀 수 없습니다`
+      const unclear = same.length > 1 && same.find((m) => m.unclear !== undefined)
+      if (unclear) return doubtful(a, unclear.unclear)
     }
     // 무엇을 가리키는지 모르는 같은 이름이 있으면, 바꾼 뒤 그곳만 남을 수 있다.
     const isMember = Boolean(s.owner) && s.kind !== 'type'
     const doubt = a.unknown.find((u) => a.tokens[u.token].text === s.name && (!u.member || isMember))
-    if (doubt) return `${lineOf(a, doubt.token)}번째 줄의 '${s.name}' 이(가) 같은 것인지 확실하지 않아 바꾸지 않았습니다`
+    if (doubt) return doubtful(a, doubt.token)
     return ''
   }
 
@@ -90,7 +97,10 @@
     if (newName === symbol.name) return { ok: true, edits: [] }
     const taken = refuse(`'${newName}' 은(는) 이미 쓰는 이름이라 바꾸지 않았습니다`)
     if (FIXED.has(newName) || (symbol.kind === 'method' && OBJECT.has(newName)) || (symbol.kind === 'type' && KNOWN.has(newName))) return taken
-    if (symbol.kind === 'method' && [...family(a, symbol.owner)].some((c) => c.methods.has(newName))) return taken
+    if (symbol.kind === 'method') {
+      const relatives = family(a, symbol.owner)
+      if ([...relatives].some((c) => c.methods.has(newName)) || [...relatives].some((c) => c.inherits.some((from) => from && INTERFACES[from].has(newName)))) return taken
+    }
     const places = [symbol.token, ...symbol.refs]
     const edits = places.map((i) => rangeOf(a.tokens[i])).sort((x, y) => x.line - y.line || x.column - y.column)
     // 안전장치: 바꾼 코드를 다시 분석해 모든 낱말이 전과 같은 선언을 가리킬 때만 허락한다.

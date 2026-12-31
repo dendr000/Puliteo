@@ -27,12 +27,15 @@ function definition(marked) {
   return r.ok ? [r.to.line, r.to.column] : r.reason
 }
 
+// 맨 위 주석을 줄 수는 그대로 두고 지운다.
+const bare = (code) => code.replace(/^(\/\/[^\n]*\n)+/, (top) => top.replace(/[^\n]/g, ''))
+
 // 기다리는 동안 다른 시험이 돌 수 있게 비동기로 실행한다.
 function run(command, args) {
   return new Promise((resolve) => execFile(command, args, { encoding: 'utf8', windowsHide: true }, (error, stdout, stderr) => resolve({ status: error ? error.code : 0, stdout, stderr })))
 }
 
-test('실제로 컴파일하고 실행해 비교', { concurrency: 2 }, (t) => Promise.all(['Shapes.java', 'Graph.java'].map((file) =>
+test('실제로 컴파일하고 실행해 비교', { concurrency: 2 }, (t) => Promise.all(['Shapes.java', 'Graph.java', 'Mixed.java'].map((file) =>
   t.test(`${file}: 이름을 하나씩 바꾼 코드가 모두 컴파일되고, 모두 바꿔도 출력이 같다`, async () => {
     const source = fs.readFileSync(path.join(__dirname, 'fixtures', 'java-rename', file), 'utf8').replace(/\r\n/g, '\n')
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'puliteo-rename-'))
@@ -44,7 +47,7 @@ test('실제로 컴파일하고 실행해 비교', { concurrency: 2 }, (t) => Pr
         files.push(path.join(dir, 'src', name, 'Main.java'))
         fs.writeFileSync(files[files.length - 1], `package ${name}; ` + code) // 줄이 밀리지 않게 첫 줄 앞에 붙인다
       }
-      save('before', source.replace(/^\/\/[^\n]*/, ''))
+      save('before', bare(source))
       const refused = new Set()
       let all = source
       let done = 0
@@ -55,7 +58,7 @@ test('실제로 컴파일하고 실행해 비교', { concurrency: 2 }, (t) => Pr
           refused.add(s.name)
           continue
         }
-        save('v' + done, apply(source, one.edits, 'zq').replace(/^\/\/[^\n]*/, ''))
+        save('v' + done, bare(apply(source, one.edits, 'zq')))
         // 앞서 바꾼 이름 때문에 칸이 밀리므로 다시 분석해 같은 번호의 선언을 바꾼다.
         const t = analyze(all).tokens[s.token]
         const next = renameAt(all, t.line, t.column, 'zq' + done)
@@ -63,9 +66,9 @@ test('실제로 컴파일하고 실행해 비교', { concurrency: 2 }, (t) => Pr
         all = apply(all, next.edits, 'zq' + done)
         done++
       }
-      save('after', all.replace(/^\/\/[^\n]*/, ''))
+      save('after', bare(all))
       // 바꾸지 않는 이름은 이것뿐이다(물려받는 메서드, 이름이 같은 메서드, record 항목, instanceof 변수, main).
-      const expected = { 'Shapes.java': ['Main', 'area', 'bonus', 'box', 'label', 'main', 'next', 'tag'], 'Graph.java': ['Main', 'compareTo', 'getCost', 'main', 'run', 'x', 'y'] }[file]
+      const expected = { 'Shapes.java': ['Main', 'area', 'bonus', 'box', 'label', 'main', 'next', 'tag'], 'Graph.java': ['Main', 'compareTo', 'getCost', 'main', 'run', 'x', 'y'], 'Mixed.java': ['Main', 'compareTo', 'main', 'toString'] }[file]
       assert.deepStrictEqual([...refused].filter((n) => !expected.includes(n)), [])
       fs.writeFileSync(path.join(dir, 'files.txt'), files.map((f) => '"' + f.replace(/\\/g, '/') + '"').join('\n'))
       const javac = (...args) => run('javac', ['-encoding', 'UTF-8', '-nowarn', '-proc:none', '-d', path.join(dir, 'out'), ...args])
@@ -120,8 +123,63 @@ test('실행에 쓰는 이름과 물려받은 메서드는 거절한다', () => 
   assert.match(rename('class |Solution { }', 'go'), /채점/)
   assert.match(rename('class A { public String |toString() { return ""; } }', 'go'), /물려받은/)
   assert.match(rename('class A implements Runnable { public void |run() {} }', 'go'), /물려받은/)
-  assert.match(rename('class A { void |f() {} void f(int a) {} }', 'go'), /여러 개/)
+  assert.match(rename('class A { void |f(int a) {} void f(long a) {} }', 'go'), /여러 개/)
   assert.match(rename('class A { void |f() {} } class B extends A { void f() {} }', 'go'), /여러 개/)
+})
+
+test('흔한 인터페이스를 쓴 클래스에서도 직접 만든 메서드는 바꾸고, 인터페이스의 메서드는 거절한다', () => {
+  const cls = (name, body) => `class A implements ${name} { ${body} }`
+  assert.ok(rename(cls('Comparable<A>', 'public int compareTo(A o) { return size(); } int |size() { return 1; }'), 'len').includes('return len(); } int len()'))
+  assert.match(rename(cls('Comparable<A>', 'public int |compareTo(A o) { return 0; }'), 'go'), /물려받은/) // @Override 가 없어도
+  assert.match(rename(cls('Iterable<A>', 'public void |forEach(java.util.function.Consumer<? super A> c) {}'), 'go'), /물려받은/)
+  assert.match(rename(cls('Runnable', 'public void run() {} void |go() {}'), 'run'), /이미 쓰는/)
+  assert.match(rename(cls('Iterable<A>', 'void |go() {}'), 'forEach'), /이미 쓰는/) // 물려받은 것을 덮어쓰게 된다
+  assert.match(rename('class A extends Thread { void |go() {} }', 'fly'), /물려받은/)
+  assert.match(rename('class A implements Comparable<A>, KeyListener { void |go() {} }', 'fly'), /물려받은/)
+  assert.match(rename('class A extends Thread {} class B extends A implements Runnable { void |go() {} }', 'fly'), /물려받은/)
+})
+
+test('이름이 같은 메서드는 인수 개수가 모두 다를 때 고른 것만 바꾼다', () => {
+  const src = 'class A { int f(int a) { return a; } int |f(int a, int b) { return f(a) + this.f(b); } int g() { return f(1, 2) + f(f(3)); } }'
+  assert.strictEqual(rename(src, 'sum'), 'class A { int f(int a) { return a; } int sum(int a, int b) { return f(a) + this.f(b); } int g() { return sum(1, 2) + f(f(3)); } }')
+  assert.match(rename(src, 'g'), /이미 쓰는/)
+  assert.match(rename('class A { void |f(int a) {} void f(String a) {} void f() {} }', 'go'), /여러 개/)
+  assert.match(rename('class A { void |f(int a) {} void f(int a, int... b) {} }', 'go'), /여러 개/) // f(1, 2, 3) 이 어느 것인지 개수로 알 수 없다
+  assert.match(rename('class A { void |f() {} void f(int a) {} } class B extends A { void f() {} }', 'go'), /여러 개/)
+  assert.match(rename('class A {\n static void |f() {}\n static void f(int a) {}\n java.util.function.IntConsumer c = A::f; }', 'go'), /^4번째 줄의 'f'/)
+  assert.match(rename('class A {\n void |f() {}\n void f(int a) {}\n void g() { f(1, 2); } }', 'go'), /^4번째 줄의 'f'/)
+})
+
+test('스트림의 람다 변수: 확실하면 바꾸고, 다른 것을 뜻하면 섞지 않는다', () => {
+  const src = (body) => `import java.util.*;\nimport java.util.stream.*;\nclass P { int |x; P next; List<P> kids; String name; int length() { return 1; } }\nclass A { Object f(List<P> list, Map<String, P> map) {\n return ${body}; } }`
+  for (const body of [
+    'list.stream().collect(Collectors.groupingBy(p -> p.x))', 'list.stream().map(p -> p.next).mapToInt(p -> p.x).sum()', 'list.stream().flatMap(p -> p.kids.stream()).map(p -> p.x)',
+    'list.stream().collect(Collectors.partitioningBy(p -> p.x > 1, Collectors.mapping(p -> p.next, Collectors.averagingInt(q -> q.x))))',
+    'list.stream().collect(Collectors.toMap(p -> p.x, p -> p, (p, q) -> p.x > q.x ? p : q))', 'list.stream().collect(Collectors.maxBy((p, q) -> p.x - q.x))', 'list.stream().max(Comparator.comparing(p -> p.x)).map(p -> p.next).get().x',
+    'IntStream.range(0, 3).mapToObj(i -> list.get(i)).filter(p -> p.x > 0)', 'map.entrySet().stream().map(e -> e.getValue()).map(p -> p.x)', 'map.computeIfPresent("a", (k, v) -> v.x > 0 ? v : null)', 'Stream.of(list.get(0), list.get(1)).map(p -> p.x)', 'List.of(list.get(0)).get(0).x',
+    'list.stream().collect(Collectors.collectingAndThen(Collectors.minBy(Comparator.comparing(p -> p.x)), o -> o))', 'list.stream().reduce(0, (acc, p) -> acc + p.x, (a, b) -> a + b)',
+  ]) {
+    const out = rename(src(body), 'zz')
+    assert.ok(out.includes('int zz;'), body + ': ' + out)
+    assert.ok(!/\.x\b/.test(out), out)
+  }
+  // 종류를 확실히 알 수 없는 자리는 지금처럼 거절한다
+  for (const body of ['list.stream().map(p -> p.x > 0 ? p : p.next).map(p -> p.x)', 'list.stream().map(p -> { return p.next; }).map(p -> p.x)', 'list.stream().map(this::pick).map(p -> p.x)', 'list.stream().collect(Collectors.collectingAndThen(Collectors.toList(), l -> l.get(0).x))', 'Stream.of(list.get(0), "a").map(p -> p.x)', 'Stream.<P>of(list.get(0)).map(p -> p.x)', 'list.stream().<P>map(p -> p.next).map(p -> p.x)'])
+    assert.match(rename(src(body), 'zz'), /^5번째 줄의 'x'/, body)
+  // 비교 방법의 둘째 인수와 누적 값은 원소가 아니다: P 의 length 가 아니라 String 의 length
+  for (const body of ['list.stream().sorted(Comparator.comparing(p -> p.name, (a, b) -> a.length() - b.length()))', 'list.stream().reduce("", (acc, p) -> acc.length() > 3 ? acc : p.name, (a, b) -> a.length() > 1 ? a : b)', 'list.stream().collect(Collectors.toMap(p -> p.x, p -> p.name, (a, b) -> a.length() > 1 ? a : b))', 'list.stream().collect(StringBuilder::new, (sb, p) -> sb.append(sb.length()), (a, b) -> a.append(b.length()))']) {
+    const out = rename(src(body).replace('|x', 'x').replace('int length', 'int |length'), 'zz')
+    assert.ok(!out.includes('.zz('), out)
+  }
+})
+
+test('내가 만든 제네릭 클래스는 꺾쇠에 적은 종류를 따라간다', () => {
+  const src = (use) => `class P { int |x; }\nclass Box<T, U> { T a; U b; T[] many; T get() { return a; } Box<U, T> turn() { return null; } }\ninterface Fn<T> { int go(T t); }\nclass A { void f(Box<String, P> box, Box raw) {\n ${use}; } }`
+  for (const use of ['box.b.x = 1', 'box.turn().a.x = 1', 'box.turn().get().x = 1', 'box.turn().many[0].x = 1', 'Fn<P> fn = p -> p.x', 'var b = new Box<P, P>(); b.a.x = 1', 'Box<P, P> c = new Box<>(); c.b.x = 1']) {
+    const out = rename(src(use), 'zz')
+    assert.ok(out.includes('int zz;') && !/\.x\b/.test(out), use + ': ' + out)
+  }
+  for (const use of ['raw.b.x = 1', 'box.a.x = 1; raw.a.x = 1']) assert.match(rename(src(use), 'zz'), /^5번째 줄의 'x'/, use)
 })
 
 test('무엇인지 모르는 같은 이름이 있으면 줄 번호와 함께 거절한다', () => {

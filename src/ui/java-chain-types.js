@@ -7,8 +7,9 @@
   const DEQUE = QUEUE + ' pop:E pollFirst:E pollLast:E peekFirst:E peekLast:E getFirst:E getLast:E removeFirst:E removeLast:E'
   const SET = 'size:int isEmpty:boolean contains:boolean add:boolean remove:boolean stream:Stream<E> iterator:Iterator<E> toArray:?[]'
   const TREE_SET = SET + ' first:E last:E pollFirst:E pollLast:E floor:E ceiling:E lower:E higher:E'
-  const MAP = 'get:V getOrDefault:V put:V putIfAbsent:V remove:V merge:V computeIfAbsent:V size:int isEmpty:boolean containsKey:boolean containsValue:boolean keySet:Set<K> values:Collection<V> entrySet:Set<Entry<K,V>>'
+  const MAP = 'get:V getOrDefault:V put:V putIfAbsent:V remove:V merge:V computeIfAbsent:V computeIfPresent:V size:int isEmpty:boolean containsKey:boolean containsValue:boolean keySet:Set<K> values:Collection<V> entrySet:Set<Entry<K,V>>'
   const TREE_MAP = MAP + ' firstKey:K lastKey:K floorKey:K ceilingKey:K lowerKey:K higherKey:K firstEntry:Entry<K,V> lastEntry:Entry<K,V> floorEntry:Entry<K,V> ceilingEntry:Entry<K,V> pollFirstEntry:Entry<K,V> pollLastEntry:Entry<K,V>'
+  const COMPARATOR = 'reversed:Comparator<E> thenComparing:Comparator<E> thenComparingInt:Comparator<E> compare:int'
   const BUILDER = (own) => `append:${own} insert:${own} reverse:${own} deleteCharAt:${own} delete:${own} replace:${own} toString:String substring:String length:int charAt:char indexOf:int lastIndexOf:int`
   const NUMBER = 'intValue:int longValue:long doubleValue:double compareTo:int toString:String'
   // 숫자 스트림: 자기 이름, 값의 타입, 객체 타입, Optional 이름
@@ -23,22 +24,24 @@
     BufferedReader: 'readLine:String read:int ready:boolean lines:Stream<String>',
     StringTokenizer: 'nextToken:String hasMoreTokens:boolean countTokens:int',
     Random: 'nextInt:int nextDouble:double nextBoolean:boolean nextLong:long',
-    List: LIST, ArrayList: LIST, Vector: LIST,
+    List: LIST + ' of:List<?> copyOf:List<?>', ArrayList: LIST, Vector: LIST,
     LinkedList: LIST + ' ' + DEQUE,
     Stack: LIST + ' push:E pop:E peek:E',
     Collection: SET,
-    Set: SET, HashSet: SET, LinkedHashSet: SET, TreeSet: TREE_SET,
+    Set: SET + ' of:Set<?> copyOf:Set<?>', HashSet: SET, LinkedHashSet: SET, TreeSet: TREE_SET,
     Queue: QUEUE, PriorityQueue: QUEUE, Deque: DEQUE, ArrayDeque: DEQUE,
-    Map: MAP, HashMap: MAP, LinkedHashMap: MAP, TreeMap: TREE_MAP,
+    Map: MAP + ' of:Map<?,?> entry:Entry<?,?> copyOf:Map<?,?>', HashMap: MAP, LinkedHashMap: MAP, TreeMap: TREE_MAP,
     Entry: 'getKey:K getValue:V setValue:V',
+    Comparator: COMPARATOR,
+    Consumer: 'accept:void', Supplier: 'get:E', Predicate: 'test:boolean', Function: 'apply:V', UnaryOperator: 'apply:E', BinaryOperator: 'apply:E',
     Iterator: 'hasNext:boolean next:E',
     Optional: 'get:E orElse:E orElseThrow:E isPresent:boolean isEmpty:boolean filter:Optional<E> map:Optional<?>',
     OptionalInt: 'getAsInt:int orElse:int isPresent:boolean',
     OptionalLong: 'getAsLong:long orElse:long isPresent:boolean',
     OptionalDouble: 'getAsDouble:double orElse:double isPresent:boolean',
-    Stream: 'filter:Stream<E> sorted:Stream<E> distinct:Stream<E> limit:Stream<E> skip:Stream<E> peek:Stream<E> map:Stream<?> flatMap:Stream<?> mapToInt:IntStream mapToLong:LongStream mapToDouble:DoubleStream count:long toList:List<E> max:Optional<E> min:Optional<E> findFirst:Optional<E> findAny:Optional<E> toArray:?[] anyMatch:boolean allMatch:boolean noneMatch:boolean',
-    IntStream: NUMBERS('IntStream', 'int', 'Integer', 'OptionalInt') + ' range:IntStream rangeClosed:IntStream',
-    LongStream: NUMBERS('LongStream', 'long', 'Long', 'OptionalLong') + ' range:LongStream rangeClosed:LongStream',
+    Stream: 'filter:Stream<E> sorted:Stream<E> distinct:Stream<E> limit:Stream<E> skip:Stream<E> peek:Stream<E> map:Stream<?> flatMap:Stream<?> mapToInt:IntStream mapToLong:LongStream mapToDouble:DoubleStream count:long toList:List<E> max:Optional<E> min:Optional<E> findFirst:Optional<E> findAny:Optional<E> toArray:?[] anyMatch:boolean allMatch:boolean noneMatch:boolean of:Stream<?> iterate:Stream<?> generate:Stream<?> concat:Stream<?>',
+    IntStream: NUMBERS('IntStream', 'int', 'Integer', 'OptionalInt') + ' range:IntStream rangeClosed:IntStream of:IntStream iterate:IntStream',
+    LongStream: NUMBERS('LongStream', 'long', 'Long', 'OptionalLong') + ' range:LongStream rangeClosed:LongStream of:LongStream iterate:LongStream',
     DoubleStream: NUMBERS('DoubleStream', 'double', 'Double', 'OptionalDouble'),
     Integer: NUMBER + ' parseInt:int valueOf:Integer toBinaryString:String toHexString:String max:int min:int compare:int bitCount:int sum:int',
     Long: NUMBER + ' parseLong:long valueOf:Long toBinaryString:String max:long min:long compare:int',
