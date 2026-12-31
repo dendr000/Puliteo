@@ -109,6 +109,14 @@
 - 파일은 기존 풀이 파일만 저장합니다. 새 파일을 만들지 않고, 시작 코드(`original`)는 읽기만 합니다.
 - 화면이 보낸 문제 이름·파일 이름은 형식을 검사하고, 결과 경로가 문제 폴더 밖이면 거부합니다.
 
+## 편집기 메뉴의 한국어
+
+오른쪽 클릭 메뉴, 찾기·바꾸기 창, 빠른 수정 창, `F1` 명령 목록(편집기의 모든 기능을 이름으로 찾는 창)은 한국어로 나옵니다.
+
+- Monaco 가 함께 주는 공식 번역 파일(`nls.messages.ko.js`)을 씁니다. `scripts/vendor-monaco.js` 가 복사하고 `src/ui/monaco-loader.js` 가 편집기보다 먼저 불러옵니다.
+- 번역 파일이 없으면 영어로 열립니다. `npm run vendor` 를 다시 실행하면 됩니다.
+- "Trigger Inline Edit" 한 항목은 공식 번역이 없어 영어로 남습니다.
+
 ## 들여쓰기 정리
 
 `Shift+Alt+F` 를 누르거나 메뉴 편집 > "들여쓰기 정리"를 고르면 줄 앞 간격을 한 번에 맞춥니다. 칸 수는 환경 설정의 "탭 칸 수"를 따릅니다. 키는 단축키 설정에서 바꿀 수 있습니다.
@@ -159,8 +167,8 @@
 - `src/ui/java-imports.js` import 자리 계산, `src/ui/java-quick-fix.js` 빠른 수정
 - `src/ui/live-check.js` 자동 점검 시점, `electron/core/check-service.js` 컴파일만 하는 점검
 - `src/ui/snippet-data.js` 스니펫 목록(순수 데이터), `src/ui/snippets.js` Monaco 에 등록
-- `scripts/vendor-monaco.js` Monaco 복사(언어 서비스·번역·소스맵 제외, 약 5MB)
+- `scripts/vendor-monaco.js` Monaco 복사(언어 서비스·한국어가 아닌 번역·소스맵 제외, 약 5MB)
 
 ## 시험
 
-`test/solution-files.test.js`(읽기·BOM·경로 조작·저장·충돌·되돌리기, 임시 폴더), `test/snippet-data.test.js`(스니펫 목록 형식: 중복·닫힘·필수 항목), `test/reindent.test.js`(들여쓰기 정리), `test/model-cache.test.js`(최근 파일 기억), `test/autosaver.test.js`(가짜 시계로 지연·연속 입력·실패·저장 중 재편집). 편집기 화면은 개발 실행에서 실제 마우스·키 입력으로 확인했습니다(자동 저장, 외부 변경, 충돌, 되돌리기, 복사, 문제 이동 시 저장, 라이트/다크).
+`test/solution-files.test.js`(읽기·BOM·경로 조작·저장·충돌·되돌리기, 임시 폴더), `test/snippet-data.test.js`(스니펫 목록 형식: 중복·닫힘·필수 항목), `test/monaco-korean.test.js`(한국어 번역 불러오기), `test/reindent.test.js`(들여쓰기 정리), `test/model-cache.test.js`(최근 파일 기억), `test/autosaver.test.js`(가짜 시계로 지연·연속 입력·실패·저장 중 재편집). 편집기 화면은 개발 실행에서 실제 마우스·키 입력으로 확인했습니다(자동 저장, 외부 변경, 충돌, 되돌리기, 복사, 문제 이동 시 저장, 라이트/다크).

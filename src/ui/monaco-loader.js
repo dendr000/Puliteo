@@ -28,7 +28,15 @@
             },
           }
           window.require.config({ paths: { vs: BASE + 'vs' } })
-          window.require(['vs/editor/editor.main'], () => resolve(window.monaco), reject)
+          // 편집기는 불러올 때 메뉴 글자를 읽으므로 한국어 번역을 먼저 불러온다. 번역 파일이 없으면 영어로 연다.
+          const loadEditor = () => window.require(['vs/editor/editor.main'], () => resolve(window.monaco), reject)
+          const korean = () => {
+            // 번역 파일은 Alt 키 이름을 <Alt> 로 적어 두어 다른 키(Ctrl, Shift)와 모양이 다르다.
+            const messages = window._VSCODE_NLS_MESSAGES
+            if (Array.isArray(messages)) window._VSCODE_NLS_MESSAGES = messages.map((m) => (m === '<Alt>' ? 'Alt' : m))
+            loadEditor()
+          }
+          window.require(['vs/nls.messages.ko'], korean, loadEditor)
         }),
     )
     loading.catch(() => {

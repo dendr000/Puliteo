@@ -129,6 +129,7 @@ Puliteo/
     process-runner.test.js  프로세스 실행(제한·중지·입력)
     run-service-java.test.js  Java 컴파일·실행(실제 javac)
     run-service-script.test.js  Python·JS 실행(실제 실행)
+    monaco-korean.test.js   편집기 한국어 번역 복사와 불러오기
     reindent.test.js        들여쓰기 정리
     model-cache.test.js     최근 파일 기억(개수 제한, 비우기, 파일 비교)
     java-imports.test.js    import 넣기와 빠른 수정
